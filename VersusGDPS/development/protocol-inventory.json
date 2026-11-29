@@ -1,0 +1,140 @@
+{
+  "PUT groups/": [
+    "src\\GroupService.inl",
+    "src\\GroupService.inl",
+    "src\\GroupService.inl",
+    "src\\VersusService.cpp"
+  ],
+  "GET groups/": [
+    "src\\GroupService.inl",
+    "src\\GroupService.inl",
+    "src\\GroupService.inl"
+  ],
+  "GET groups": [
+    "src\\GroupService.inl"
+  ],
+  "PUT groups/create": [
+    "src\\GroupService.inl"
+  ],
+  "GET rooms/": [
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp"
+  ],
+  "PUT rooms/": [
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp"
+  ],
+  "PUT account/cosmetics": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT account/argon": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT account/sync": [
+    "src\\VersusService.cpp"
+  ],
+  "GET membership": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT membership": [
+    "src\\VersusService.cpp"
+  ],
+  "GET rooms": [
+    "src\\VersusService.cpp"
+  ],
+  "GET history/": [
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp"
+  ],
+  "GET matchAttempts/": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT roomSecrets/": [
+    "src\\VersusService.cpp"
+  ],
+  "DELETE roomSecrets/": [
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp"
+  ],
+  "PUT admissions/": [
+    "src\\VersusService.cpp"
+  ],
+  "DELETE admissions/": [
+    "src\\VersusService.cpp"
+  ],
+  "GET release": [
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp"
+  ],
+  "GET patchnotes": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT maps/votes": [
+    "src\\VersusService.cpp"
+  ],
+  "GET players/": [
+    "src\\VersusService.cpp"
+  ],
+  "GET live/": [
+    "src\\VersusService.cpp"
+  ],
+  "GET live": [
+    "src\\VersusService.cpp"
+  ],
+  "GET ranked/tiers": [
+    "src\\VersusService.cpp"
+  ],
+  "GET achievement-rates": [
+    "src\\VersusService.cpp"
+  ],
+  "GET achievements/": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT ranked/challenge": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT ranked/duel/respond": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT ranked/duels": [
+    "src\\VersusService.cpp"
+  ],
+  "GET ranked2/home": [
+    "src\\VersusService.cpp"
+  ],
+  "GET ranked2/": [
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp"
+  ],
+  "PUT spectate": [
+    "src\\VersusService.cpp"
+  ],
+  "GET staff": [
+    "src\\VersusService.cpp",
+    "src\\VersusService.cpp"
+  ],
+  "GET replays/": [
+    "src\\VersusService.cpp"
+  ],
+  "GET ranked2/dodges": [
+    "src\\VersusService.cpp"
+  ],
+  "GET broadcasts": [
+    "src\\VersusService.cpp"
+  ],
+  "GET broadcasts/latest": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT matchAttempts/": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT replays/": [
+    "src\\VersusService.cpp"
+  ],
+  "PUT history/": [
+    "src\\VersusService.cpp"
+  ]
+}

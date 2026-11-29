@@ -1,0 +1,47 @@
+name: Build GDPS-only Versus
+on:
+  workflow_dispatch:
+  push:
+    branches: [geode6-22091]
+    paths: ['VersusGDPS/**', '.github/workflows/versus-gdps.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Versus GDPS - ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: MacOS
+            runner: macos-15-intel
+          - target: Android32
+            runner: ubuntu-latest
+          - target: Android64
+            runner: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: geode-sdk/build-geode-mod@main
+        with:
+          path: VersusGDPS
+          target: ${{ matrix.target }}
+          sdk: '6.0.0'
+          cli: 'v4.0.2'
+          bindings-ref: 962a164c347d7e2104ea2f589fea3fb17b28d25e
+          use-lto: false
+          configure-args: '-DGEODE_DONT_INSTALL_MODS=ON -DVERSUS_REQUIRE_ECLIPSE_API=OFF'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Compare published battle verdicts
+        working-directory: VersusGDPS
+        run: python3 tests/test_verdicts.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: VersusGDPS-${{ matrix.target }}
+          path: VersusGDPS/build/*.geode
+          if-no-files-found: error
