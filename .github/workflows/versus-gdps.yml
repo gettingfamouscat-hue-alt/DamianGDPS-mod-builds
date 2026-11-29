@@ -1,6 +1,11 @@
 name: Build GDPS-only Versus
 on:
   workflow_dispatch:
+    inputs:
+      mac_only:
+        description: Build only universal Mac package
+        type: boolean
+        default: false
   push:
     branches: [geode6-22091]
     paths: ['VersusGDPS/**', '.github/workflows/versus-gdps.yml']
@@ -8,6 +13,7 @@ permissions:
   contents: read
 jobs:
   build:
+    if: ${{ !inputs.mac_only }}
     name: Versus GDPS - ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
@@ -48,5 +54,31 @@ jobs:
         if: always()
         with:
           name: VersusGDPS-${{ matrix.target }}
+          path: VersusGDPS/build/*.geode
+          if-no-files-found: error
+
+  mac-universal:
+    if: ${{ inputs.mac_only }}
+    name: Versus GDPS - universal Mac
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: geode-sdk/build-geode-mod@main
+        with:
+          path: VersusGDPS
+          target: MacOS
+          sdk: '6.0.0'
+          cli: 'v4.0.2'
+          bindings-ref: 962a164c347d7e2104ea2f589fea3fb17b28d25e
+          use-lto: false
+          configure-args: '-DGEODE_DONT_INSTALL_MODS=ON -DVERSUS_REQUIRE_ECLIPSE_API=OFF'
+      - name: Verify both Mac architectures
+        run: |
+          lipo -info VersusGDPS/build/damian.versus-gdps.dylib
+          lipo -verify_arch arm64 x86_64 VersusGDPS/build/damian.versus-gdps.dylib
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VersusGDPS-MacOS
           path: VersusGDPS/build/*.geode
           if-no-files-found: error

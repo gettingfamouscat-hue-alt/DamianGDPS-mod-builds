@@ -9,6 +9,10 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 project(Versus VERSION 1.1.1 LANGUAGES C CXX)
 
+if(APPLE)
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
+endif()
+
 # Windows 로컬 빌드는 성공하면 현재 Geode 프로필에 바로 설치한다.
 if(WIN32)
     set(GEODE_DONT_INSTALL_MODS OFF CACHE BOOL
