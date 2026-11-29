@@ -1,18 +1,26 @@
-# Damian GDPS Versus rebuild
+# GDPS Versus beta status
 
-Authorized scope: preserve Tipp7 client appearance and gameplay where possible;
-replace all public accounts, rooms, matchmaking, Ranked ratings, level pools,
-leaderboards, history and related server-backed features with GDPS-only storage.
-Original MIT attribution is retained. Do not install an unfinished client.
+Windows v0.1.1 installed; user confirmed GDPS sign-in and Public Room open.
+Mac Intel/Apple Silicon, Android32 and Android64 native builds passed.
+Cross-device matches and full gameplay parity still need runtime testing.
 
-Original client: C:/xampp/htdocs/Tipp7GDPS (unchanged).
-Fork: C:/xampp/htdocs/DamianVersusGDPS.
-Backend target: C:/xampp/htdocs/gdps/versus2.
-GD: 2.2091 / Geode 6. Windows, universal Mac, Android32/64.
+Implemented: GDPS credential authentication, per-server identity boundary,
+public/private 1v1 rooms, canonical GDPS-only maps and profiles, load barriers,
+server verdicts, Ranked pairing/rating settlement, groups, match history and
+account-scoped cosmetic grants. No fallback to Tipp7's public server.
 
-Must verify: two distinct authenticated GDPS players; forged identities rejected;
-public service unreachable from this client; rooms/join/private PIN/ready/launch;
-progress/death/restart/results; Ranked queue/duels/server-settled ratings; persisted
-history; GDPS-only level downloads; UI/back key behavior; both clients disconnect;
-all advertised auxiliary features either implemented or explicitly unavailable.
-Do not fabricate successful responses for missing features.
+Validation: isolated database fixtures for authorization, room/group lifecycle,
+Ranked settlement/idempotency, cosmetic isolation and unchanged match stats;
+1,500 verdict comparisons against the original MIT resolver; C++ URL boundary
+checks; native builds for Windows, universal Mac, Android32 and Android64.
+
+Known gaps: private upstream backend behavior cannot be reproduced exactly from
+the public client. Auxiliary duels, replays, some admin, cosmetics achievement
+progression and map-pool controls are unfinished and may return 501. No claim of
+complete 1:1 backend parity or large-room load testing. The original client and
+third-party licenses are retained. Cosmetic access is a server-side grant for
+Damian's account; it does not fake Ranked scores or match history.
+
+Current backend is hosted on Damian's LAN. Other devices need access to that LAN
+or a separately deployed backend. Publishing the packages does not deploy the
+server on Glowhost. Original tipp7.versus must be removed before using the fork.

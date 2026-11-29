@@ -12,10 +12,20 @@ account. Its login proof is exchanged for a temporary server-specific session.
 There is no public-service fallback. Rooms, players, maps and Ranked data stay
 in the chosen GDPS database. Bundled lobby geometry is used offline.
 
-Backend: copy backend/*.php to your GDPS's versus2/ folder and apply schema.sql
+Backend: copy backend/*.php and backend/cosmetic-titles.json to your GDPS's versus2/ folder and apply schema.sql
 with a database administrator. The normal application account needs only CRUD.
 This backend requires the existing Damian GDPS account authentication and roles.
 Keep existing config/connection.php; never distribute database credentials.
 
 Development status and known gaps: development/STATUS.md.
 Do not load the original tipp7.versus at the same time as this client.
+
+The default backend is Damian's local server at http://192.168.0.143/gdps.
+Devices must be on the same reachable LAN. Public download availability does not
+make this LAN server reachable from the internet. Select this GDPS in Switcher;
+http://gdps.local is an equivalent alias on Damian's configured Windows PC.
+Use distinct GDPS accounts for opponents.
+
+The owner cosmetic grant is stored in the local database, not shipped as a
+universal unlock. It enables all customization categories and all 99 title IDs
+without adding wins, matches, rating or permission to other GDPS accounts.
