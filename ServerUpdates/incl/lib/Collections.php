@@ -46,16 +46,31 @@ final class Collections {
         if ($kind === 'gauntlet' && ($id < 1 || $id > 62)) throw new DomainException('Choose a gauntlet theme from 1 to 62.', 400);
         $desc = $input['description'] ?? '';
         if (!is_string($desc) || strlen($desc) > 1000 || !preg_match('//u', $desc)) throw new DomainException('Description is too long or invalid.', 400);
+        $rating = null;
+        if ($kind === 'list' && ($input['setRating'] ?? '') === '1') {
+            if (empty($access['canManageGauntlets'])) throw new DomainException('Only admins can set list ratings and rewards.',403);
+            $values=[];
+            foreach (['difficulty'=>[-1,10], 'reward'=>[0,1000], 'required'=>[0,count($ids)]] as $field=>$range) {
+                $v=$input[$field] ?? null;
+                if (!is_string($v) || !preg_match('/^-?[0-9]{1,4}$/D',$v) || (int)$v<$range[0] || (int)$v>$range[1])
+                    throw new DomainException('Invalid list difficulty, diamond reward, or completion requirement.',400);
+                $values[$field]=(int)$v;
+            }
+            if ($values['reward']>0 && $values['required']<1) throw new DomainException('Choose at least one required level for a reward.',400);
+            $rating=[$values['difficulty'],$values['reward'],$values['reward'] ? $values['required'] : 0,$values['reward'] ? 1 : 0];
+        }
         $this->db->beginTransaction();
         try {
             $this->publicLevels($ids);
             $now = time();
             if ($kind === 'list') {
                 if ($id) {
-                    $q = $this->db->prepare('SELECT accountID FROM lists WHERE listID = ? FOR UPDATE'); $q->execute([$id]);
-                    $owner = $q->fetchColumn();
+                    $q = $this->db->prepare('SELECT accountID,countForReward,starStars FROM lists WHERE listID = ? FOR UPDATE'); $q->execute([$id]);
+                    $existing = $q->fetch(PDO::FETCH_ASSOC);
+                    $owner = $existing ? $existing['accountID'] : false;
                     if ($owner === false) throw new DomainException('List not found.', 404);
                     if ((int)$owner !== $actor) throw new DomainException('You can only edit your own lists.', 403);
+                    if ($rating === null && (int)$existing['starStars']>0 && (int)$existing['countForReward']>count($ids)) throw new DomainException('The list needs more levels for its current reward requirement. Update the reward settings too.',400);
                     $this->db->prepare('UPDATE lists SET listName=?, listDesc=?, listlevels=?, listVersion=listVersion+1, updateDate=? WHERE listID=?')
                         ->execute([$name,base64_encode($desc),implode(',',$ids),$now,$id]);
                 } else {
@@ -63,6 +78,7 @@ final class Collections {
                         ->execute([$name,base64_encode($desc),implode(',',$ids),$actor,$now,$now]);
                     $id = (int)$this->db->lastInsertId();
                 }
+                if ($rating !== null) $this->db->prepare('UPDATE lists SET starDifficulty=?,starStars=?,countForReward=?,starFeatured=? WHERE listID=?')->execute(array_merge($rating,[$id]));
             } else {
                 $q = $this->db->prepare('SELECT ID FROM gauntlets WHERE ID = ? FOR UPDATE'); $q->execute([$id]);
                 if ($q->fetchColumn() !== false && ($input['replace'] ?? '') !== '1')

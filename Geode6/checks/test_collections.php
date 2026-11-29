@@ -42,6 +42,19 @@ foreach(['bad:name','bad|name','bad#name',str_repeat('x',81)] as $bad) { $v=$lis
 $v=$gauntlet;$v['levels']='101,102';denied(fn()=>$service->save(1,$v),400);
 $v=$gauntlet;$v['id']='63';denied(fn()=>$service->save(1,$v),400);
 expect(!$db->inTransaction(),'Transaction leaked');
+// Admin list settings persist and reach the native response without privilege escalation.
+$admin=$list; $admin['name']='Admin route'; $admin['setRating']='1';
+$admin['difficulty']='8';$admin['reward']='50';$admin['required']='2';
+$rated=$service->save(1,$admin);
+$row=$db->query('SELECT * FROM lists WHERE listID='.(int)$rated['id'])->fetch(PDO::FETCH_ASSOC);
+expect((int)$row['starDifficulty']===8 && (int)$row['starStars']===50 && (int)$row['countForReward']===2 && (int)$row['starFeatured']===1,'Admin settings lost');
+$admin['id']=(string)$rated['id']; unset($admin['setRating']);$service->save(1,$admin);
+expect((int)$db->query('SELECT starStars FROM lists WHERE listID='.(int)$rated['id'])->fetchColumn()===50,'Normal edit reset reward');
+$admin['setRating']='1';denied(fn()=>$service->save(2,$admin),403);
+foreach ([['difficulty','11'],['reward','-1'],['required','4'],['required','0']] as [$key,$bad]) {$v=$admin;$v[$key]=$bad;denied(fn()=>$service->save(1,$v),400);}
+$admin['reward']='0';$service->save(1,$admin);
+expect((int)$db->query('SELECT countForReward FROM lists WHERE listID='.(int)$rated['id'])->fetchColumn()===0,'Disabled reward retained requirement');
+$db->exec('DELETE FROM lists WHERE listID='.(int)$rated['id']);
 // Exercise the real native Top Lists endpoint on this connection's fixtures.
 $db->exec("CREATE TEMPORARY TABLE users (userID INT, extID INT, userName VARCHAR(100))");
 $db->exec("INSERT INTO users VALUES (2,2,'CollectionOwner')");

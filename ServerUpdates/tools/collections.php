@@ -34,7 +34,7 @@ if (!empty($_SESSION['collectionMessage'])) { $message=$_SESSION['collectionMess
 function esc($s) { return htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8'); }
 $lists=[]; $gauntlets=[];
 if ($access['canCreateLists']) {
-    $q=$db->prepare('SELECT listID,listName,listlevels FROM lists WHERE accountID=? ORDER BY listID DESC LIMIT 100'); $q->execute([$actor]); $lists=$q->fetchAll(PDO::FETCH_ASSOC);
+    $q=$db->prepare('SELECT listID,listName,listlevels,listDesc,starDifficulty,starStars,countForReward FROM lists WHERE accountID=? ORDER BY listID DESC LIMIT 100'); $q->execute([$actor]); $lists=$q->fetchAll(PDO::FETCH_ASSOC);
     if ($access['canManageGauntlets']) $gauntlets=$db->query('SELECT g.*,n.name FROM gauntlets g LEFT JOIN gdps_gauntlet_names n ON g.ID=n.gauntletID ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
 }
 ?>
@@ -46,10 +46,36 @@ if ($access['canCreateLists']) {
 <?php if(!$access['canCreateLists']): ?>
 <section><h2>Sign in to your GDPS</h2><form method="post"><?=WebSecurity::csrfField()?><label>Username<input name="user" autocomplete="username" required maxlength="100"></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button name="login" value="1">Sign in</button></form></section>
 <?php else: ?>
-<section><h2>Create or edit a list</h2><form method="post"><?=WebSecurity::csrfField()?><input type="hidden" name="kind" value="list"><label>List<select name="id"><option value="0">Create a new list</option><?php foreach($lists as $list): ?><option value="<?=esc($list['listID'])?>"><?=esc($list['listName'])?> (#<?=esc($list['listID'])?>)</option><?php endforeach ?></select></label><label>Name<input name="name" required maxlength="80"></label><label>Description<textarea name="description" maxlength="1000"></textarea></label><label>GDPS level IDs, in order<input name="levels" required placeholder="60, 59, 58, 61, 64"></label><small>Use 1–100 different public GDPS levels. Saved public lists appear in Lists → Top Lists. Existing ratings stay unchanged when edited.</small><br><button>Save list</button></form></section>
+<section><h2>Create or edit a list</h2><form method="post" id="list-form"><?=WebSecurity::csrfField()?><input type="hidden" name="kind" value="list"><label>List<select name="id"><option value="0">Create a new list</option><?php foreach($lists as $list): ?><option value="<?=esc($list['listID'])?>" data-list="<?=esc(json_encode($list))?>"><?=esc($list['listName'])?> (#<?=esc($list['listID'])?>)</option><?php endforeach ?></select></label><label>Name<input name="name" required maxlength="80"></label><label>Description<textarea name="description" maxlength="1000"></textarea></label><label>GDPS level IDs, in order<input name="levels" required placeholder="60, 59, 58, 61, 64"></label><?php if($access['canManageGauntlets']): ?>
+<fieldset><legend>List rating and reward</legend>
+<label><input type="checkbox" name="setRating" value="1"> Apply difficulty and reward settings</label>
+<label>Difficulty<select name="difficulty"><?php foreach ([-1=>'N/A',0=>'Auto',1=>'Easy',2=>'Normal',3=>'Hard',4=>'Harder',5=>'Insane',6=>'Easy Demon',7=>'Medium Demon',8=>'Hard Demon',9=>'Insane Demon',10=>'Extreme Demon'] as $value=>$label): ?><option value="<?=$value?>"><?=esc($label)?></option><?php endforeach ?></select></label>
+<label>Diamond reward<input name="reward" type="number" min="0" max="1000" value="0"></label>
+<label>Levels required for reward<input name="required" type="number" min="0" max="100" value="1"></label>
+<small>0 diamonds removes the reward. Otherwise, require at least one level and no more than the list contains. Leave Apply unchecked to keep the existing rating and reward.</small>
+</fieldset>
+<?php endif ?>
+<small>Use 1–100 different public GDPS levels. Saved public lists appear in Lists → Top Lists. Existing ratings stay unchanged when edited.</small><br><button>Save list</button></form></section>
 <?php if($access['canManageGauntlets']): ?>
 <section><h2>Create or update a gauntlet</h2><form method="post"><?=WebSecurity::csrfField()?><input type="hidden" name="kind" value="gauntlet"><label>Name<input name="name" required maxlength="80"></label><label>Gauntlet theme<select name="id"><?php for($i=1;$i<=62;$i++): ?><option value="<?=$i?>"><?=$i?> — <?=esc((new mainLib())->getGauntletName($i))?></option><?php endfor ?></select></label><label>Five GDPS level IDs, in order<input name="levels" required placeholder="60, 59, 58, 61, 64"></label><label><input type="checkbox" name="replace" value="1"> Replace the existing gauntlet in this theme</label><small>The updated mod shows your custom name. Other clients use the theme's standard name.</small><br><button>Save gauntlet</button></form>
 <?php if($gauntlets): ?><h3>Current gauntlets</h3><table><tr><th>Theme</th><th>Name</th><th>Levels</th></tr><?php foreach($gauntlets as $g): ?><tr><td><?=esc($g['ID'])?></td><td><?=esc($g['name'] ?? (new mainLib())->getGauntletName($g['ID']))?></td><td><?=esc(implode(', ',array_map(fn($i)=>$g['level'.$i],range(1,5))))?></td></tr><?php endforeach ?></table><?php endif ?></section>
 <?php endif ?>
 <section><h2>Your lists</h2><?php if(!$lists): ?><p>Your first list will appear here.</p><?php else: ?><table><tr><th>ID</th><th>Name</th><th>Levels</th></tr><?php foreach($lists as $l): ?><tr><td><?=esc($l['listID'])?></td><td><?=esc($l['listName'])?></td><td><?=esc($l['listlevels'])?></td></tr><?php endforeach ?></table><?php endif ?><form method="post"><?=WebSecurity::csrfField()?><button name="logout" value="1">Sign out of collections</button></form></section>
 <?php endif ?></main></html>
+
+<script>
+const form=document.getElementById('list-form');
+if(form) form.elements.id.addEventListener('change',()=>{
+ const data=form.elements.id.selectedOptions[0].dataset.list;
+ const row=data?JSON.parse(data):null;
+ form.elements.name.value=row?row.listName:'';
+ form.elements.levels.value=row?row.listlevels:'';
+ try { form.elements.description.value=row?new TextDecoder().decode(Uint8Array.from(atob(row.listDesc),c=>c.charCodeAt(0))):''; } catch {form.elements.description.value='';}
+ if(form.elements.setRating){
+  form.elements.setRating.checked=false;
+  form.elements.difficulty.value=row?row.starDifficulty:-1;
+  form.elements.reward.value=row?row.starStars:0;
+  form.elements.required.value=row?row.countForReward:1;
+ }
+});
+</script>
