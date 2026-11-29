@@ -84,8 +84,8 @@ final class VersusService {
                 foreach($this->s->all('rooms') as $id=>$r)if(($r['host']['uid']??'')===$uid||($r['guest']['uid']??'')===$uid)return ['roomId'=>$id,'room'=>$r];
                 return null;
             }
-            if($path==='release')return ['version'=>'v0.1.1','gdpsOnly'=>true];
-            if($path==='patchnotes')return ['version'=>'v0.1.1','text'=>'GDPS-only Versus rebuild.'];
+            if($path==='release')return ['version'=>'v0.1.2','gdpsOnly'=>true];
+            if($path==='patchnotes')return ['version'=>'v0.1.2','text'=>'GDPS-only Versus rebuild.'];
             if(str_starts_with($path,'ranked'))return $this->ranked($uid,$method,$path,$body);
             return $this->records($uid,$method,$path,$body);
         });

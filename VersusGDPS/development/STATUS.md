@@ -24,3 +24,16 @@ Damian's account; it does not fake Ranked scores or match history.
 Current backend is hosted on Damian's LAN. Other devices need access to that LAN
 or a separately deployed backend. Publishing the packages does not deploy the
 server on Glowhost. Original tipp7.versus must be removed before using the fork.
+
+## v0.1.2
+
+Removed unlock popups and automatic title-notification polling. Ownership remains
+available in the title picker. Fixed Standard Cup identifiers while retaining the
+old classic alias and stored ratings. Added supported cup tier responses. Both
+v0.1.1 and v0.1.2 wire versions stay accepted during rollout. The fork now uses
+its own lifetime-marker key, avoiding collision with the original package.
+
+Mac Demon Cup crash reported by user; opening Public Room alone did not validate
+Ranked on Mac. The exact crash remains unconfirmed without a stack trace or a
+retest after retiring the old Tipp7 package. Do not describe this patch as a
+verified Mac crash fix.

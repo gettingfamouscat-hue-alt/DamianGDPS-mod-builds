@@ -2,8 +2,12 @@
 chdir(__DIR__);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-header('X-Versus-Version: v0.1.1');
-header('X-Versus-Latest: v0.1.1');
+// Keep supported clients connected during a staged pack rollout.
+$clientWire=$_SERVER['HTTP_X_VERSUS_VERSION']??'';
+$wire=in_array($clientWire,['v0.1.1','v0.1.2'],true)?$clientWire:'v0.1.2';
+header('X-Versus-Version: '.$wire);
+header('X-Versus-Latest: '.$wire);
+header('X-Versus-Available: v0.1.2');
 header('X-Versus-Season: 2,1830211200000');
 header('X-Versus-Time: '.(int)floor(microtime(true)*1000));
 require __DIR__.'/../incl/lib/connection.php';
@@ -25,7 +29,7 @@ try {
         $db->prepare('DELETE FROM versus2_sessions WHERE expiresAt<?')->execute([time()]);
         echo json_encode(['uid'=>$p['uid'],'name'=>$p['name'],'token'=>$token],JSON_THROW_ON_ERROR);exit;
     }
-    if($path==='release'){echo '{"version":"v0.1.1","gdpsOnly":true}';exit;}
+    if($path==='release'){echo '{"version":"v0.1.2","gdpsOnly":true}';exit;}
     $headers=array_change_key_case(getallheaders(),CASE_LOWER);
     $auth=$headers['authorization']??($_SERVER['HTTP_AUTHORIZATION']??'');
     if(!preg_match('/^Bearer ([a-f0-9]{64})$/D',$auth,$match))throw new DomainException('GDPS sign-in required.',401);
