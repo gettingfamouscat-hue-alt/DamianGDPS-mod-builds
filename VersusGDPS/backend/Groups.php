@@ -35,7 +35,10 @@ trait VersusGroups {
                 if($host)$g['hostUid']=$g['members'][0]['profile']['uid'];$this->s->put('groups',$id,$g);return ['removed'=>'left'];
             }
             if($action==='battle'&&$method==='GET')return isset($g['battle'])?$this->groupSnapshot($g):['removed'=>'battle'];
-            if($action==='ready')$g['members'][$slot]['ready']=!empty($body['ready']);
+            if($action==='emote'){
+                $kind=substr((string)($body['kind']??''),0,32);$text=substr((string)($body['text']??''),0,120);
+                $g['emotes']=array_slice($g['emotes']??[],-19);$g['emotes'][]=['uid'=>$uid,'kind'=>$kind,'text'=>$text,'at'=>self::now(),'nonce'=>bin2hex(random_bytes(8))];
+            }elseif($action==='ready')$g['members'][$slot]['ready']=!empty($body['ready']);
             elseif($action==='download'){$g['members'][$slot]['download']=max(0,min(100,(int)($body['percent']??0)));$g['members'][$slot]['best']=max(-1,min(100,(int)($body['best']??-1)));}
             elseif($action==='loaded'){
                 if(!isset($g['battle']))self::deny('No battle.',409);

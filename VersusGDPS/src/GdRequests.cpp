@@ -1,6 +1,7 @@
 // GD 레벨 검색 / 다운로드 응답 라우터. Versus가 보낸 요청의 키를 기억해 두었다가, GD가 그 키의 응답을 처리할 때만
 // 델리게이트 자리를 요청한 쪽으로 잠깐 바꿔 응답을 넘기고 원래 주인에게 되돌린다. 다른 키의 응답은 손대지 않는다.
 #include "GdRequests.hpp"
+#include "GdpsBoundary.hpp"
 #include <km7dev.server_api/ServerAPIEvents.hpp>
 #include "compat/Compat.hpp"
 #include <Geode/Geode.hpp>
@@ -85,15 +86,11 @@ Route& remember(std::string const& key) {
 }
 
 namespace versus::gdnet {
-bool boundary() {
-    auto expected=Mod::get()->getSettingValue<std::string>("gdps-server");
-    auto actual=ServerAPIEvents::getCurrentServer().url;
-    while(!expected.empty()&&expected.back()=='/')expected.pop_back();
-    while(!actual.empty()&&actual.back()=='/')actual.pop_back();
-    return !expected.empty()&&expected==actual;
+bool gdpsBoundary() {
+    return versus::boundary::same(Mod::get()->getSettingValue<std::string>("gdps-server"),ServerAPIEvents::getCurrentServer().url);
 }
 bool search(GJSearchObject* object, LevelManagerDelegate* target) {
-    if(!boundary()) return false;
+    if(!gdpsBoundary()) return false;
     auto* manager = GameLevelManager::sharedState();
     if (!manager || !object) return false;
     std::string const key = object->getKey();
@@ -110,7 +107,7 @@ bool search(GJSearchObject* object, LevelManagerDelegate* target) {
     return true;
 }
 bool download(int levelID, LevelDownloadDelegate* target) {
-    if(!boundary()) return false;
+    if(!gdpsBoundary()) return false;
     auto* manager = GameLevelManager::sharedState();
     if (!manager || levelID <= 0) return false;
     auto const key = downloadKey(levelID);

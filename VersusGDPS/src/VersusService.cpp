@@ -5,6 +5,7 @@
 // GroupService.inl, Live 목록 UI는 LiveMatches.inl이 이 파일에 include 되어 쓰인다.
 #include "VersusService.hpp"
 #include "FirebaseConfig.hpp"
+#include "GdpsBoundary.hpp"
 #include <km7dev.server_api/ServerAPIEvents.hpp>
 #include "DebugMode.hpp"
 #include "RoomMembership.hpp"
@@ -322,9 +323,7 @@ std::string gdpsBase() {
     return base;
 }
 bool gdpsSelected() {
-    auto selected=ServerAPIEvents::getCurrentServer().url;
-    while (!selected.empty() && selected.back()=='/') selected.pop_back();
-    return !gdpsBase().empty() && selected==gdpsBase();
+    return boundary::same(gdpsBase(),ServerAPIEvents::getCurrentServer().url);
 }
 // 프로필 / 규칙 / 전투 상태 / 레벨의 JSON 변환(서버 전송용)과 파싱(서버 응답용) 함수들.
 Json profileJson(PlayerProfile const& profile) {

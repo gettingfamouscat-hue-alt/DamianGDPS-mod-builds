@@ -71,6 +71,14 @@ trait VersusRanked {
         if($path==='ranked2/home')return ['cups'=>array_map(fn($id)=>['id'=>$id,'name'=>$id==='classic'?'Classic Cup':'Demon Cup','profile'=>$this->rankProfile($uid,$id),'online'=>count($this->s->all('players')),'mapBans'=>1],['classic','demon'])];
         if(preg_match('~^ranked2/(classic|demon)/(.+)$~D',$path,$parts)){$cup=$parts[1];$route=$parts[2];}
         elseif(str_starts_with($path,'ranked/')){$cup='s1';$route=substr($path,7);}else self::deny('Unknown cup.',404);
+        if($route==='plaza'&&$method==='PUT'){
+            $entry=['uid'=>$uid,'at'=>self::now(),'k'=>max(0,(int)($body['k']??0)),'s'=>[]];
+            foreach(array_slice($body['s']??[],0,40) as $sample){if(!is_array($sample)||count($sample)!==4)self::deny('Invalid lobby sample.',400);foreach($sample as $v)if(!is_int($v)||abs($v)>10000000)self::deny('Invalid lobby coordinate.',400);$entry['s'][]=array_values($sample);}
+            if(isset($body['e']))$entry['e']=[self::now(),substr((string)($body['e']['kind']??''),0,32),substr((string)($body['e']['text']??''),0,120)];
+            $this->s->put('plaza-'.$cup,$uid,$entry);$rows=[];$ids=[];
+            foreach($this->s->all('plaza-'.$cup) as $other=>$value){if($other===$uid||$value['at']<self::now()-15000)continue;$id=$this->profile($other)['accountId'];$ids[]=$id;$row=['id'=>$id,'i'=>$this->rankProfile($other,$cup),'k'=>$value['k'],'s'=>$value['s']];if(isset($value['e']))$row['e']=$value['e'];$rows[]=$row;}
+            return ['epoch'=>1,'tick'=>self::now(),'every'=>200,'max'=>20,'need'=>false,'ids'=>$ids,'p'=>$rows];
+        }
         if($route==='state')return $this->rankState($uid,$cup);
         if($route==='queue'&&$method==='PUT'){
             $session=$this->s->get('rankSessions',$uid);if($session){$m=$this->s->get('matches',$session['id']);if($m&&!in_array($m['state'],['completed','canceled'],true))return $this->rankState($uid,$session['cup']);}

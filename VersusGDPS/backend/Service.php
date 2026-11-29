@@ -76,8 +76,8 @@ final class VersusService {
                 foreach($this->s->all('rooms') as $id=>$r)if(($r['host']['uid']??'')===$uid||($r['guest']['uid']??'')===$uid)return ['roomId'=>$id,'room'=>$r];
                 return null;
             }
-            if($path==='release')return ['version'=>'v0.1.0','gdpsOnly'=>true];
-            if($path==='patchnotes')return ['version'=>'v0.1.0','text'=>'GDPS-only Versus rebuild.'];
+            if($path==='release')return ['version'=>'v0.1.1','gdpsOnly'=>true];
+            if($path==='patchnotes')return ['version'=>'v0.1.1','text'=>'GDPS-only Versus rebuild.'];
             if(str_starts_with($path,'ranked'))return $this->ranked($uid,$method,$path,$body);
             return $this->records($uid,$method,$path,$body);
         });
@@ -131,6 +131,7 @@ final class VersusService {
             $slot=$host?'host':'guest';
             if(!empty($r['started']) && !empty($b['launch'][$slot.'Loaded']))$r['launch'][$slot.'Loaded']=true;
             if(!empty($r['launch']['hostLoaded'])&&!empty($r['launch']['guestLoaded'])&&empty($r['launch']['releasedAt']))$r['launch']['releasedAt']=self::now();
+            if(isset($b['emote'])&&($b['emote']['uid']??'')===$uid) $r['emote']=['uid'=>$uid,'kind'=>substr((string)($b['emote']['kind']??''),0,32),'text'=>substr((string)($b['emote']['text']??''),0,120),'at'=>self::now(),'nonce'=>bin2hex(random_bytes(8))];
             if(!empty($r['battle']['finishedAt'])&&($b['battle']['id']??'')===$r['battle']['id']&&!empty($b['battle'][$slot.'Returned'])) {
                 $r['battle'][$slot.'Returned']=true;
                 if(!empty($r['battle']['hostReturned'])&&!empty($r['battle']['guestReturned'])){$r['started']=false;$r['hostReady']=$r['guestReady']=false;unset($r['battle'],$r['launch']);}
@@ -139,7 +140,7 @@ final class VersusService {
         }
         $r['updatedAt']=self::now();$this->s->put('rooms',$id,$r);return $r;
     }
-    private function rules(array $r): array {return ['mode'=>max(0,min(2,(int)($r['mode']??0))),'attempts'=>max(1,min(999,(int)($r['attempts']??5))),'targetPercent'=>max(1,min(100,(int)($r['targetPercent']??100))),'timeSeconds'=>max(10,min(3600,(int)($r['timeSeconds']??120))),'practice'=>false,'allowHacks'=>false];}
+    private function rules(array $r): array {return ['mode'=>max(0,min(2,(int)($r['mode']??0))),'attempts'=>max(1,min(999,(int)($r['attempts']??5))),'targetPercent'=>max(1,min(100,(int)($r['targetPercent']??100))),'timeSeconds'=>max(10,min(3600,(int)($r['timeSeconds']??120))),'practice'=>!empty($r['practice']),'allowHacks'=>!empty($r['allowHacks']),'speed'=>(isset($r['speed'])&&is_int($r['speed'])&&$r['speed']>=50&&$r['speed']<=300&&$r['speed']%25===0)?$r['speed']:100,'autoLives'=>!empty($r['autoLives'])];}
     private function progress(array $old,array $b): array {
         $p=$old;
         foreach(['currentPercent'=>100,'bestPercent'=>100,'attemptsUsed'=>1000000,'runNumber'=>1000000,'userCoins'=>3] as $k=>$max){$v=$b[$k]??0;if(!is_int($v)||$v<0||$v>$max)self::deny('Invalid progress.',400);$p[$k]=$k==='currentPercent'?$v:max((int)($old[$k]??0),$v);}

@@ -1433,7 +1433,7 @@ public:
         refreshProfile();
         enabled(m_public, false);
         enabled(m_ranked, false);
-        m_membership = label(this, "CHECKING MEMBERSHIP...", {m_window.width / 2.f, m_window.height - 46.f}, .43f,
+        m_membership = label(this, "WAITING FOR GDPS LOGIN...", {m_window.width / 2.f, m_window.height - 46.f}, .43f,
                              m_window.width - 120.f, ccc3(255, 178, 77));
         auto* notesButton =
             iconButton(actions, this, menu_selector(VersusEntry::onNotes), "GJ_menuBtn_001.png", {}, 32.f);

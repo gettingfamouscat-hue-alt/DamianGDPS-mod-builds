@@ -32,6 +32,11 @@ jobs:
           bindings-ref: 962a164c347d7e2104ea2f589fea3fb17b28d25e
           use-lto: false
           configure-args: '-DGEODE_DONT_INSTALL_MODS=ON -DVERSUS_REQUIRE_ECLIPSE_API=OFF'
+      - name: Check GDPS server boundaries
+        working-directory: VersusGDPS
+        run: |
+          c++ -std=c++20 tests/Boundary.cpp -o "$RUNNER_TEMP/test-boundary"
+          "$RUNNER_TEMP/test-boundary"
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'

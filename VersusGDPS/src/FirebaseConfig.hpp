@@ -7,7 +7,7 @@ namespace versus::firebase_config {
 inline constexpr auto DATABASE_URL = "";
 inline constexpr auto WEB_API_KEY = "";
 inline constexpr auto ROOT = "versus-v1";
-inline constexpr auto CLIENT_VERSION = "v0.1.0";
+inline constexpr auto CLIENT_VERSION = "v0.1.1";
 // 패치 노트를 자동으로 보여줄지 여부.
 inline constexpr bool AUTO_PATCH_NOTES = std::string_view(CLIENT_VERSION) != "v0.5.32";
 // 방 목록 최대 개수.
