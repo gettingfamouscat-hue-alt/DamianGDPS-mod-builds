@@ -17,7 +17,7 @@ public:
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);
     ~Lifeline() override { *alive = false; }
 
-    static constexpr std::string_view kKey = "tipp7.versus/lifeline";
+    static constexpr std::string_view kKey = "damian.versus-gdps/lifeline";
 
     // 노드에 붙은 Lifeline의 alive 플래그를 약한 참조로 돌려준다. 없으면 만들어 붙인다.
     static std::weak_ptr<bool> of(cocos2d::CCNode* node) {

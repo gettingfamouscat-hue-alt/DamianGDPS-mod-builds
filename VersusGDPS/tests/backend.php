@@ -23,6 +23,11 @@ $v->dispatch('gdps-2','PUT','account/cosmetics',['allCosmetics'=>true,'membershi
 check(!$v->dispatch('gdps-2','GET','membership',null)['active'],'Client forged entitlement');
 check($v->profile('gdps-1')['membership']===true && !$v->profile('gdps-2')['membership'],'Profile entitlement mismatch');
 check($v->dispatch('gdps-2','GET','achievements/gdps-2',null)['titles']===[0],'Titles leaked');
+$home=$v->dispatch('gdps-1','GET','ranked2/home',null);
+check(array_column($home['cups'],'id')===['standard','demon'],'Native cup IDs differ from home response');
+check($v->dispatch('gdps-1','GET','ranked2/standard/state',null)['profile']['cup']==='standard','Standard Cup route unavailable');
+check($v->dispatch('gdps-1','GET','ranked2/classic/state',null)['profile']['cup']==='standard','Legacy cup alias lost');
+foreach(['standard','demon'] as $cup){$tiers=$v->dispatch('gdps-1','GET','ranked2/'.$cup.'/tiers',null);check(count($tiers['tiers'])===10 && $tiers['cup']===$cup,'Cup tier response missing');}
 $room=str_repeat('a',32);$b=['host'=>['uid'=>'gdps-1'],'rules'=>['mode'=>0,'attempts'=>5]];
 $r=$v->dispatch('gdps-1','PUT','rooms/'.$room,$b);check($r['host']['name']==='Host','Canonical identity lost');
 $join=$r;$join['guest']=['uid'=>'gdps-3'];denied(fn()=>$v->dispatch('gdps-2','PUT','rooms/'.$room,$join),403);

@@ -3,7 +3,7 @@
 trait VersusRanked {
     private function rankProfile(string $uid,string $cup): array {
         $r=$this->s->get('rank-'.$cup,$uid)??['rating'=>1500,'rankedMatches'=>0,'rankedWins'=>0,'rankedLosses'=>0];
-        $r['profile']=$this->profile($uid);$r['cup']=$cup;$r['placed']=true;$r['tier']=$this->tier((float)$r['rating']);$r['tierName']=$r['tier'];$r['allowDuel']=true;
+        $r['profile']=$this->profile($uid);$r['cup']=$cup==='classic'?'standard':$cup;$r['placed']=true;$r['tier']=$this->tier((float)$r['rating']);$r['tierName']=$r['tier'];$r['allowDuel']=true;
         return $r;
     }
     private function tier(float $r): string {return $r<1000?'Easy':($r<1200?'Normal':($r<1400?'Hard':($r<1600?'Harder':($r<1800?'Insane':($r<2000?'Easy Demon':($r<2200?'Medium Demon':($r<2400?'Hard Demon':($r<2600?'Insane Demon':'Extreme Demon'))))))));}
@@ -39,7 +39,7 @@ trait VersusRanked {
                 elseif($r&&!empty($r['launch']['releasedAt']))$m['state']='playing';
                 $this->s->put('matches',$m['id'],$m);
                 $opponent=$m['players'][0]===$uid?$m['players'][1]:$m['players'][0];
-                $match=$m;unset($match['players'],$match['ready'],$match['ldm'],$match['bans'],$match['results']);
+                $match=$m;$match['cup']=$cup==='classic'?'standard':$cup;unset($match['players'],$match['ready'],$match['ldm'],$match['bans'],$match['results']);
                 $match['opponent']=$this->rankProfile($opponent,$cup);$match['ownReady']=!empty($m['ready'][$uid]);$match['opponentReady']=!empty($m['ready'][$opponent]);$match['ownLdm']=!empty($m['ldm'][$uid]);$match['opponentLdm']=!empty($m['ldm'][$opponent]);$match['side']=$m['players'][0]===$uid?'left':'right';$match['candidateProvider']=false;$match['maxAttempts']=5;
                 $match['ban']=['endsAt'=>$m['endsAt'],'seconds'=>20,'own'=>$m['bans'][$uid]??0,'opponent'=>$m['bans'][$opponent]??0];
                 if($r)$match['room']=$r;if(isset($m['results'][$uid]))$match['result']=$m['results'][$uid];
@@ -68,9 +68,16 @@ trait VersusRanked {
         }
     }
     private function ranked(string $uid,string $method,string $path,?array $body): mixed {
-        if($path==='ranked2/home')return ['cups'=>array_map(fn($id)=>['id'=>$id,'name'=>$id==='classic'?'Classic Cup':'Demon Cup','profile'=>$this->rankProfile($uid,$id),'online'=>count($this->s->all('players')),'mapBans'=>1],['classic','demon'])];
-        if(preg_match('~^ranked2/(classic|demon)/(.+)$~D',$path,$parts)){$cup=$parts[1];$route=$parts[2];}
+        if($path==='ranked2/home')return ['cups'=>array_map(fn($id)=>['id'=>$id==='classic'?'standard':$id,'name'=>$id==='classic'?'Standard Cup':'Demon Cup','profile'=>$this->rankProfile($uid,$id),'online'=>count($this->s->all('players')),'mapBans'=>1],['classic','demon'])];
+        if(preg_match('~^ranked2/(standard|classic|demon)/(.+)$~D',$path,$parts)){$cup=$parts[1]==='standard'?'classic':$parts[1];$route=$parts[2];}
         elseif(str_starts_with($path,'ranked/')){$cup='s1';$route=substr($path,7);}else self::deny('Unknown cup.',404);
+        if($route==='tiers'&&$method==='GET') {
+            $names=['Easy','Normal','Hard','Harder','Insane','Easy Demon','Medium Demon','Hard Demon','Insane Demon','Extreme Demon'];
+            $starts=[0,1000,1200,1400,1600,1800,2000,2200,2400,2600];$rows=[];
+            $map=['mask'=>$cup==='demon'?31:255,'lives'=>5,'lengths'=>[0,1,2,3,4],'features'=>[0,1,2,3,4]];
+            foreach($names as $i=>$name)$rows[]=['tier'=>$name,'tierName'=>$name,'minRating'=>$starts[$i],'maxRating'=>$starts[$i+1]??20000,'map'=>$map];
+            return ['cup'=>$cup==='classic'?'standard':$cup,'cupName'=>$cup==='demon'?'Demon Cup':'Standard Cup','population'=>count($this->s->all('players')),'placementGames'=>0,'ratingMin'=>0,'ratingMax'=>20000,'livesByLength'=>[5,5,5,5,5],'placement'=>['tier'=>'Unranked','map'=>$map],'tiers'=>array_reverse($rows)];
+        }
         if($route==='plaza'&&$method==='PUT'){
             $entry=['uid'=>$uid,'at'=>self::now(),'k'=>max(0,(int)($body['k']??0)),'s'=>[]];
             foreach(array_slice($body['s']??[],0,40) as $sample){if(!is_array($sample)||count($sample)!==4)self::deny('Invalid lobby sample.',400);foreach($sample as $v)if(!is_int($v)||abs($v)>10000000)self::deny('Invalid lobby coordinate.',400);$entry['s'][]=array_values($sample);}

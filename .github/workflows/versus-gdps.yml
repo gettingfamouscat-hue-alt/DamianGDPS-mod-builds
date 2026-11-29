@@ -38,6 +38,9 @@ jobs:
           bindings-ref: 962a164c347d7e2104ea2f589fea3fb17b28d25e
           use-lto: false
           configure-args: '-DGEODE_DONT_INSTALL_MODS=ON -DVERSUS_REQUIRE_ECLIPSE_API=OFF'
+      - name: Verify universal Mac architectures
+        if: matrix.target == 'MacOS'
+        run: lipo VersusGDPS/build/damian.versus-gdps.dylib -verify_arch arm64 x86_64
       - name: Check GDPS server boundaries
         working-directory: VersusGDPS
         run: |
