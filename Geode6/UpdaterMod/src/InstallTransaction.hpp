@@ -37,7 +37,7 @@ struct Package { std::string id; fs::path staged; std::vector<fs::path> previous
 struct Original { fs::path target, backup; bool existed = false; };
 /** All sources must already have passed hash, metadata and dependency checks. */
 inline void commit(fs::path const& mods, fs::path const& backup, std::vector<Package> const& requested,
-                   std::function<void(size_t)> afterWrite = {}) {
+                   std::function<void(size_t)> afterWrite = {}, std::vector<fs::path> const& retired = {}) {
     std::vector<Package> packages;
     for (auto const& package : requested) if (autoUpdateAllowed(package.id)) packages.push_back(package);
     auto root = fs::canonical(mods);
@@ -61,6 +61,15 @@ inline void commit(fs::path const& mods, fs::path const& backup, std::vector<Pac
             originals.push_back(std::move(old));
         }
     }
+    for (auto const& p : retired) {
+        if (!safeName(p.filename().string()) || fs::canonical(p.parent_path())!=root || fs::is_symlink(p))
+            throw std::runtime_error("An obsolete package path is outside the Mods folder.");
+        auto target=root/p.filename();
+        if (!seen.insert(target).second) continue;
+        Original old{target,backup/(std::to_string(originals.size())+".geode"),fs::exists(target)};
+        if (old.existed) fs::copy_file(target,old.backup);
+        originals.push_back(std::move(old));
+    }
     std::ofstream journal(backup/"files.txt");
     for (auto const& old : originals) journal << old.target.filename().string() << "\t" << old.backup.filename().string() << "\t" << old.existed << '\n';
     journal.close();
@@ -73,6 +82,7 @@ inline void commit(fs::path const& mods, fs::path const& backup, std::vector<Pac
         }
         for (auto const& package : packages) for (auto const& old : package.previous)
             if (fs::exists(old) && !fs::equivalent(old,root/(package.id+".geode"))) fs::remove(old);
+        for (auto const& old : retired) if (fs::exists(old)) fs::remove(old);
         std::ofstream done(backup/"complete.txt"); done << "Update installed. Original packages are retained here.\n";
         done.close(); if (!done) throw std::runtime_error("Could not finish the update record.");
     } catch (...) {

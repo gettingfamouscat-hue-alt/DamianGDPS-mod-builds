@@ -77,6 +77,12 @@ class $modify(DamianUpdateMenu,MenuLayer) {
         auto* button=CCMenuItemSpriteExtra::create(ButtonSprite::create("Auto Update"),this,menu_selector(DamianUpdateMenu::onUpdate));
         button->setID("auto-update-button"_spr); button->setScale(.45f); menu->addChild(button); menu->updateLayout();
         log::info("Auto Update button added to the home menu");
+        static bool migrationNotice=false;
+        if (!migrationNotice && Loader::get()->getInstalledMod("damian.versus-gdps") &&
+            Loader::get()->getInstalledMod("tipp7.versus")) {
+            migrationNotice=true;
+            FLAlertLayer::create("Finish Versus update", "Click <cg>Auto Update</c> once more to back up and remove the old public-server Versus package, then restart.", "OK")->show();
+        }
     }
     void onUpdate(CCObject*) {
         if (updater::busy()) return;

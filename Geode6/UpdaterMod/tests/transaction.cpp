@@ -49,6 +49,15 @@ int main() {
         require(read(mods/"sabe.platformersaves.geode")=="keep my existing platformer version" && read(mods/"my-platformer-copy.geode")=="keep my platformer alias","Platformer Saves was changed by Auto Update");
         require(fs::exists(stage/"plat.geode") && read(mods/"owner.next.geode")=="ordinary update","Protected mod was staged or ordinary update was skipped");
         require(read(root/"protected-backup"/"files.txt").find("platformer")==std::string::npos,"Excluded mod was included in the transaction");
+        write(mods/"tipp7.versus.geode","old public-server client");
+        write(stage/"gdps.geode","GDPS-only client");
+        commit(mods,root/"migration-backup",{{"damian.versus-gdps",stage/"gdps.geode",{}}},{},{mods/"tipp7.versus.geode"});
+        require(!fs::exists(mods/"tipp7.versus.geode") && read(mods/"damian.versus-gdps.geode")=="GDPS-only client","Versus migration failed");
+        require(read(root/"migration-backup"/"1.geode")=="old public-server client","Retired client backup missing");
+        write(stage/"bad-migration.geode","candidate");
+        failed=false;
+        try {commit(mods,root/"migration-rollback",{{"damian.versus-gdps",stage/"bad-migration.geode",{}}},[](size_t){throw std::runtime_error("Migration failed");},{mods/"unrelated.other.geode"});}catch(std::exception const&){failed=true;}
+        require(failed && read(mods/"damian.versus-gdps.geode")=="GDPS-only client" && read(mods/"unrelated.other.geode")=="leave this alone","Migration rollback lost packages");
         write(stage/"unsafe.geode","bad");write(root/"outside.geode","outside");
         failed=false;
         try {commit(mods,root/"unsafe-backup",{{"owner.bad",stage/"unsafe.geode",{root/"outside.geode"}}});}catch(std::exception const&){failed=true;}

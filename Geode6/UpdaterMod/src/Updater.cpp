@@ -185,8 +185,12 @@ void run(Context context, std::shared_ptr<State> s) {
             }
         }
         // Check active mods too: a shared dependency update must not break another mod.
+        std::set<std::string> retiredIDs;
+        if (plan.contains("damian.versus-gdps")) retiredIDs={"tipp7.versus","damian.versus","damian.versus-navigation"};
         auto effective=context.installed;
+        for (auto const& id:retiredIDs) effective.erase(id);
         std::set<std::string> willEnable=context.enabled;
+        for (auto const& id:retiredIDs) willEnable.erase(id);
         for (auto const& [id,candidate]:plan) {
             effective.insert_or_assign(id,candidate.metadata);
             if (!context.installed.contains(id)) willEnable.insert(id);
@@ -228,7 +232,9 @@ void run(Context context, std::shared_ptr<State> s) {
         }
         std::vector<install::Package> packages;
         for (auto const& [id,candidate]:plan) packages.push_back({id,candidate.staged,old[id]});
-        install::commit(context.mods,context.backups/transaction,packages);
+        std::vector<fs::path> retired;
+        for (auto const& id:retiredIDs) for (auto const& file:old[id]) retired.push_back(file);
+        install::commit(context.mods,context.backups/transaction,packages,{},retired);
         for (auto const& id:willEnable) if (autoUpdateAllowed(id) && !context.enabled.contains(id) && context.installed.contains(id)) s->enable.push_back(id);
         s->status("Mods updated. Restarting Geometry Dash...");
     } catch (std::exception const& error) {
