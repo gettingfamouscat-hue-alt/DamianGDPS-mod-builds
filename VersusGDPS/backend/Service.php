@@ -131,13 +131,17 @@ final class VersusService {
                     if(!isset($b['guest'])){unset($r['guest']);$r['guestReady']=false;}
                     if(!empty($b['started'])){
                         if(empty($r['guest'])||empty($r['level'])||empty($r['hostReady'])||empty($r['guestReady']))self::deny('Both players must be ready.',409);
-                        $r['started']=true;$r['launch']=['id'=>bin2hex(random_bytes(16)),'requestedAt'=>self::now(),'releasedAt'=>0,'hostLoaded'=>false,'guestLoaded'=>false];
-                        $r['battle']=['id'=>bin2hex(random_bytes(16)),'host'=>[],'guest'=>[],'finishedAt'=>0,'timeLimitMs'=>($r['rules']['timeSeconds']??120)*1000];
+                        $matchID=bin2hex(random_bytes(16));
+                        $r['started']=true;$r['launch']=['id'=>$matchID,'requestedAt'=>self::now(),'releasedAt'=>0,'hostLoaded'=>false,'guestLoaded'=>false];
+                        $r['battle']=['id'=>$matchID,'host'=>[],'guest'=>[],'finishedAt'=>0,'timeLimitMs'=>($r['rules']['timeSeconds']??120)*1000];
                     }
                 }
             }
             $slot=$host?'host':'guest';
-            if(!empty($r['started']) && !empty($b['launch'][$slot.'Loaded']))$r['launch'][$slot.'Loaded']=true;
+            if(!empty($r['started']) && !empty($b['launch'][$slot.'Loaded'])) {
+                if(($b['launch']['id']??'')!==$r['launch']['id'] || ($b['battle']['id']??'')!==$r['battle']['id'])self::deny('This loading acknowledgement belongs to another match.',409);
+                $r['launch'][$slot.'Loaded']=true;
+            }
             if(!empty($r['launch']['hostLoaded'])&&!empty($r['launch']['guestLoaded'])&&empty($r['launch']['releasedAt']))$r['launch']['releasedAt']=self::now();
             if(isset($b['emote'])&&($b['emote']['uid']??'')===$uid) $r['emote']=['uid'=>$uid,'kind'=>substr((string)($b['emote']['kind']??''),0,32),'text'=>substr((string)($b['emote']['text']??''),0,120),'at'=>self::now(),'nonce'=>bin2hex(random_bytes(8))];
             if(!empty($r['battle']['finishedAt'])&&($b['battle']['id']??'')===$r['battle']['id']&&!empty($b['battle'][$slot.'Returned'])) {
