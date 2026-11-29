@@ -1,12 +1,86 @@
-DAMIAN GDPS MODS
+Damian GDPS mods - Geometry Dash 2.2091 / Geode 6
 
-Builds: run the Build universal Mac GDPS mods workflow manually, or push a
-source change to main. Both projects build universal Intel/Apple Silicon
-macOS libraries. No database or server secrets are stored in this repository.
+Windows and Mac installation:
+1. Update Geometry Dash to 2.2091 and Geode to 6.
+2. Open Geode settings and find the Mods folder.
+3. Save editor work and quit Geometry Dash normally.
+4. REMOVE old tipp7.versus, damian.versus and damian.versus-navigation packages.
+5. Move old copies of the pack's mods to a backup folder outside Mods, then copy
+   all 13 .geode files from this pack into Mods. Keep only one copy of each mod ID.
+6. Keep one copy of each mod ID and reopen the game.
+Mac packages contain both Intel and Apple Silicon code.
 
-Install m336.rate-button.geode AND damian.versus.geode through Geode, then
-restart GD. Disable any tipp7 Versus mod; it is not used by this project.
-Target game version: GD 2.2081. Loader: Geode 5.10.1 or compatible.
-For local Wi-Fi play, set Damian Versus -> GDPS Base URL to the host's
-http://LAN-IP/gdps address. The supplied default matches this GDPS host.
-Rate Button's Custom GDPS compatibility fallback is on by default.
+Android: use the Geode launcher for GD 2.2091 and import the matching Android64
+or Android32 package. Remove old Versus packages before importing. Architecture must
+match the game/launcher; Windows and Mac binaries do not work on Android.
+
+Damian GDPS Versus beta:
+This pack replaces Tipp7's public-server client with damian.versus-gdps v0.1.2.
+Remove tipp7.versus, damian.versus and damian.versus-navigation before a manual
+installation. Auto Update v1.0.4 backs up and removes these retired packages.
+When upgrading from updater v1.0.2, click Auto Update again after the first
+restart if the old public-server client is still installed. A notice explains it.
+
+Select https://204.168.203.27/gdps in GDPS Switcher and sign in with your own
+GDPS account. In Damian GDPS Versus settings, set GDPS Server to that same URL.
+The Map and Rate Button URL settings should use that URL too if they still show
+an old LAN address. Opponents need distinct accounts on this GDPS.
+Our Windows sign-in and Public Room were tested. Mac/Android builds passed;
+cross-device gameplay and full parity remain beta. Some auxiliary actions are
+unfinished. No official-GD/public matchmaking fallback is used.
+Original Versus client by Tipp7, MIT license; credits and notices are included.
+Achievement/title unlock popups and their sound are disabled. Unlocks remain
+available. Standard Cup routes and tier responses are fixed on the local server.
+The reported Mac Demon Cup crash still needs a runtime retest/crash report;
+these changes are not a verified crash fix.
+
+The Map:
+Preserved separately in damian.the-map. Its settings contain the GDPS Base URL.
+The existing path and sequential unlocks come from your GDPS server.
+
+Rate Button:
+Green star opens Set Stars; yellow mod star opens Featured order for admins or
+Suggest Stars for normal moderators. There is no separate demon button; choose 10 for Hard Demon and click its face
+to cycle subtypes. Lower Featured order appears first; higher values are farther down. Creator names appear in comments/info too.
+
+
+Daily / Weekly:
+The Set Featured menu waits for a confirmed server update, clears the old timed
+level state, and opens the matching Daily or Weekly card. Re-selecting a previous
+Daily is supported. The Safe remains the history of previously featured levels.
+
+Lists / Gauntlets:
+On your GDPS, open tools/collections.php. Sign in to an active personal GDPS
+account to create or edit your own lists. Admins can create gauntlets with exactly
+five public GDPS levels, a custom name, and a native theme (1-62). Existing themes
+require the Replace checkbox. New client builds display custom gauntlet names. Rate Button v1.6.8 fixes the
+single-page gallery moving its only gauntlet offscreen after refresh or paging.
+Public lists appear in Lists > Top Lists without granting reward ratings.
+The server must also have these backend updates and migrations/gauntlet_names.sql.
+Damian's public server has these backend changes; other hosts need them too.
+
+Platformer Saves:
+Not included in this pack or any Auto Update archive. Updater v1.0.4 performs a
+one-time cleanup of existing pack copies, with backups. Levels, snapshots and
+settings stay. GD may restart once more to complete this removal.
+
+Fix 100% is excluded. Our new GDPS-only Versus beta is included.
+Use Geode's mod manager to update other third-party mods. Versions without a
+compatible 2.2091 release may need to remain disabled until their authors update.
+Build/package checks passed; gameplay on Mac/Android still needs testing.
+
+Auto Update:
+After the first installation, click Auto Update on the main menu. It reinstalls
+this GDPS pack and required dependencies, preserves saves/settings, and restarts
+GD automatically. Cancel is available during downloads. Old packages are backed
+up under geode/mod-update-backups in Geode's save folder. The updater does not
+install Geode itself or replace unrelated mods. Mac Intel/Apple Silicon and both
+Android architectures use the same button with their matching native package.
+
+Platformer Saves (sabe.platformersaves) is excluded from all downloads. Its existing
+pack copies are backed up and removed once; saved progress and settings are kept.
+
+Moderation Queue server update: install ServerUpdates from the source archive
+and apply migrations/content_reports.sql on other hosts. Local Damian GDPS has
+been updated. The queue requires staff credentials; new reports and legacy level
+reports are supported. Detailed review/action endpoints are not part of this update.
