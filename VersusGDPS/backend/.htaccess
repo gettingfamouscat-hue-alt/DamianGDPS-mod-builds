@@ -1,0 +1,3 @@
+<FilesMatch "^(Service|Ranked|Groups|Records|BattleRules)\.php$|\.sql$">
+    Require all denied
+</FilesMatch>
