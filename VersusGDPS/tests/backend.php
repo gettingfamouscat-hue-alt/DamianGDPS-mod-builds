@@ -9,6 +9,7 @@ $db->exec('CREATE TEMPORARY TABLE accounts(accountID INT PRIMARY KEY,userName VA
 $db->exec("INSERT INTO accounts(accountID,userName,isActive) VALUES (1,'Host',1),(2,'Guest',1),(3,'Outsider',1),(4,'Inactive',0)");
 $db->exec('CREATE TEMPORARY TABLE levels(levelID INT PRIMARY KEY,levelName VARCHAR(100),userName VARCHAR(100),starDifficulty INT,starDemon INT,starStars INT,starAuto INT,starEpic INT,coins INT,levelLength INT,unlisted INT,unlisted2 INT,isDeleted INT)');
 $db->exec("INSERT INTO levels VALUES (60,'GDPS Map','Creator',20,0,2,0,0,0,1,0,0,0),(61,'Private','Creator',20,0,2,0,0,0,1,1,0,0)");
+$db->exec('ALTER TABLE levels ADD starDemonDiff INT DEFAULT 0, ADD twoPlayer INT DEFAULT 0, ADD likes INT DEFAULT 0');
 $s=new VersusStore($db);$v=new VersusService($s);foreach([1,2,3] as $id)$v->identity($id,[]);
 function check($yes,$message){if(!$yes)throw new RuntimeException($message);}
 function denied($fn,$code){try{$fn();}catch(DomainException $e){check($e->getCode()===$code,'Wrong error: '.$e->getMessage());return;}throw new RuntimeException('Unauthorized action allowed.');}
@@ -94,4 +95,55 @@ $g=$v->dispatch('gdps-1','PUT','groups/'.$gid.'/start',[]);$bid=$g['battle']['id
 foreach(['gdps-1','gdps-2'] as $uid)$v->dispatch($uid,'PUT','groups/'.$gid.'/loaded',[]);
 $snapshot=$v->dispatch('gdps-2','PUT','groups/'.$gid.'/report',['battle'=>$bid,'state'=>['currentPercent'=>100,'bestPercent'=>100,'attemptsUsed'=>0,'runNumber'=>1,'userCoins'=>0,'cleared'=>true]]);
 check($snapshot['winnerUid']==='gdps-2'&&count($snapshot['p'])===2,'Group result/snapshot failed');
-check(!$db->inTransaction(),'Transaction leaked');echo "PASS: isolated GDPS profiles, room creation/join/readiness/start, canonical levels, best-progress persistence, forged-player rejection, private-level rejection, result settlement, Ranked pairing/ratings/idempotency, private groups/load barriers/results, and transaction rollback. No real data changed.\n";
+// Native Roll publishes a draw while clearing both Ready flags.
+$db->exec("INSERT INTO levels(levelID,levelName,userName,starDifficulty,starDemon,starStars,starAuto,starEpic,coins,levelLength,unlisted,unlisted2,isDeleted) VALUES (62,'Map 62','Creator',10,0,2,0,0,0,1,0,0,0),(63,'Map 63','Creator',10,0,2,0,0,0,1,0,0,0),(64,'Map 64','Creator',10,0,2,0,0,0,1,0,0,0),(65,'Map 65','Creator',10,0,2,0,0,0,1,0,0,0)");
+$rollRoom=str_repeat('b',32);
+$rr=$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,['host'=>['uid'=>'gdps-1']]);
+$rr['guest']=['uid'=>'gdps-2'];$rr=$v->dispatch('gdps-2','PUT','rooms/'.$rollRoom,$rr);
+$rr['mapSelection']=['random'=>true,'mask'=>1,'rated'=>true,'lengths'=>31,'twoPlayer'=>1];
+$rr=$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$rr);
+$rr['hostReady']=true;$rr=$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$rr);
+$rr['guestReady']=true;$rr=$v->dispatch('gdps-2','PUT','rooms/'.$rollRoom,$rr);
+$draw=['id'=>str_repeat('c',32),'at'=>['.sv'=>'timestamp'],'selected'=>'0','settled'=>false,'levels'=>array_map(fn($id)=>['id'=>$id,'name'=>'FORGED'],[60,62,63,64,65])];
+$rr['mapDraw']=$draw;unset($rr['level']);$rr['hostReady']=$rr['guestReady']=false;
+$badDraw=$rr;$badDraw['mapDraw']['levels'][0]=['id'=>61];
+denied(fn()=>$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$badDraw),400);
+denied(fn()=>$v->dispatch('gdps-2','PUT','rooms/'.$rollRoom,$rr),403);
+$rr=$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$rr);
+check(isset($rr['mapDraw']) && !$rr['mapDraw']['settled'],'Roll discarded the roulette and returned to Ready');
+check(is_int($rr['mapDraw']['at']) && !$rr['hostReady'] && !$rr['guestReady'] && !isset($rr['level']),'Roll must have a timestamp and wait for its animation');
+foreach($rr['mapDraw']['levels'] as $candidate)check($candidate['name']!=='FORGED' && $candidate['difficulty']>=1 && $candidate['difficulty']<=5,'Draw used forged metadata or GD wire difficulty instead of native face IDs');
+$peer=$v->dispatch('gdps-2','GET','rooms/'.$rollRoom,null);check($peer['mapDraw']===$rr['mapDraw'],'Players saw different roulettes');
+$winning=$rr['mapDraw']['levels'][(int)$rr['mapDraw']['selected']];
+$settle=$rr;$settle['mapDraw']['settled']=true;$settle['level']=$winning;
+denied(fn()=>$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$settle),409);
+// Advance only the connection-local fixture clock; never sleep through the animation.
+$rr['mapDraw']['at']=VersusService::now()-7000;$s->put('rooms',$rollRoom,$rr);
+$settle=$rr;$settle['mapDraw']['settled']=true;$settle['level']=$rr['mapDraw']['levels'][((int)$rr['mapDraw']['selected']+1)%5];
+denied(fn()=>$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$settle),409);
+$settle['level']=$winning;$rr=$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$settle);
+check($rr['mapDraw']['settled'] && $rr['level']['id']===$winning['id'] && !$rr['hostReady'] && !$rr['guestReady'],'Roulette did not settle to its displayed winner');
+$rr['hostReady']=true;$rr=$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$rr);
+$rr['guestReady']=true;$rr=$v->dispatch('gdps-2','PUT','rooms/'.$rollRoom,$rr);
+$rr['started']=true;$rr=$v->dispatch('gdps-1','PUT','rooms/'.$rollRoom,$rr);
+check($rr['started'] && $rr['launch']['id']===$rr['battle']['id'],'Rolled level could not proceed to a match');
+// Two-map pool uses the same animation and moves its winner to the top.
+$poolRoom=str_repeat('d',32);$pr=$v->dispatch('gdps-1','PUT','rooms/'.$poolRoom,['host'=>['uid'=>'gdps-1']]);
+$pr['guest']=['uid'=>'gdps-2'];$pr=$v->dispatch('gdps-2','PUT','rooms/'.$poolRoom,$pr);
+$pr['mapSelection']=['random'=>false,'mask'=>8191];$pr['mapPool']=['random'=>true,'maps'=>[['level'=>['id'=>60],'by'=>'gdps-1'],['level'=>['id'=>62],'by'=>'gdps-2']]];
+$pr=$v->dispatch('gdps-1','PUT','rooms/'.$poolRoom,$pr);
+$pr['hostReady']=true;$pr=$v->dispatch('gdps-1','PUT','rooms/'.$poolRoom,$pr);
+$pr['guestReady']=true;$pr=$v->dispatch('gdps-2','PUT','rooms/'.$poolRoom,$pr);
+$pr['mapDraw']=['id'=>str_repeat('e',32),'levels'=>[['id'=>60],['id'=>62]],'settled'=>false];$pr['hostReady']=$pr['guestReady']=false;
+$pr=$v->dispatch('gdps-1','PUT','rooms/'.$poolRoom,$pr);
+$pr['mapDraw']['at']=VersusService::now()-7000;$pr['mapDraw']['selected']='1';$s->put('rooms',$poolRoom,$pr);
+$pr['mapDraw']['settled']=true;$pr['level']=$pr['mapDraw']['levels'][(int)$pr['mapDraw']['selected']];
+$pr['mapPool']['maps']=array_reverse($pr['mapPool']['maps']); // Native finishMapDraw sends the winner-first ordering.
+$pr=$v->dispatch('gdps-1','PUT','rooms/'.$poolRoom,$pr);
+check($pr['mapPool']['maps'][0]['level']['id']===$pr['level']['id'],'Map Pool winner was not kept first');
+$pr['mapSelection']=['random'=>true,'mask'=>1,'rated'=>true];unset($pr['mapPool'],$pr['mapDraw'],$pr['level']);
+$pr=$v->dispatch('gdps-1','PUT','rooms/'.$poolRoom,$pr);
+check(!isset($pr['mapPool'])&&!isset($pr['mapDraw'])&&!isset($pr['level'])&&!$pr['guestReady'],'Switching from Map Pool kept stale roulette state');
+
+
+check(!$db->inTransaction(),'Transaction leaked');echo "PASS: isolated GDPS profiles, room creation/join/readiness/start, canonical levels, best-progress persistence, forged-player rejection, private-level rejection, result settlement, Ranked pairing/ratings/idempotency, private groups/load barriers/results, roulette publication/settlement, native Ready-to-Start flow, and transaction rollback. No real data changed.\n";

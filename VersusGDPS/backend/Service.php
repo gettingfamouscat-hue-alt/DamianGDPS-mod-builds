@@ -21,12 +21,13 @@ final class VersusStore {
         catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
     }
 }
+require_once __DIR__.'/RoomMaps.php';
 require_once __DIR__.'/Ranked.php';
 require_once __DIR__.'/Groups.php';
 require_once __DIR__.'/Records.php';
 require_once __DIR__.'/BattleRules.php';
 final class VersusService {
-    use VersusRanked, VersusGroups, VersusRecords;
+    use VersusRanked, VersusGroups, VersusRecords, VersusRoomMaps;
     public function __construct(private VersusStore $s) {}
     public static function now(): int {return (int)floor(microtime(true)*1000);}
     private static function deny(string $message,int $code=403): never {throw new DomainException($message,$code);}
@@ -49,9 +50,12 @@ final class VersusService {
     }
     private function level(array $input): array {
         $id=$input['id']??0;if(!is_int($id)||$id<=0)self::deny('Invalid GDPS level.',400);
-        $q=$this->s->db->prepare('SELECT levelID,levelName,userName,starDifficulty,starDemon,starStars,starAuto,starEpic,coins,levelLength FROM levels WHERE levelID=? AND unlisted=0 AND unlisted2=0 AND isDeleted=0');$q->execute([$id]);$r=$q->fetch(PDO::FETCH_ASSOC);
+        $q=$this->s->db->prepare('SELECT levelID,levelName,userName,starDifficulty,starDemon,starDemonDiff,starStars,starAuto,starEpic,coins,levelLength,twoPlayer,likes FROM levels WHERE levelID=? AND unlisted=0 AND unlisted2=0 AND isDeleted=0');$q->execute([$id]);$r=$q->fetch(PDO::FETCH_ASSOC);
         if(!$r || (int)$r['levelLength']===5)self::deny('Choose a public Classic GDPS level.',400);
-        return ['id'=>(int)$r['levelID'],'name'=>$r['levelName'],'creator'=>$r['userName'],'difficulty'=>(int)$r['starDifficulty'],'stars'=>(int)$r['starStars'],'demon'=>(bool)$r['starDemon'],'autoLevel'=>(bool)$r['starAuto'],'featureState'=>(int)$r['starEpic'],'userCoins'=>(int)$r['coins'],'length'=>(int)$r['levelLength'],'platformer'=>false];
+        $face=(int)$r['starDifficulty'];if($face>=10)$face=intdiv($face,10);
+        if(!empty($r['starDemon']))$face=[3=>7,4=>8,5=>9,6=>10][(int)$r['starDemonDiff']]??6;
+        if(!empty($r['starAuto']))$face=-1;
+        return ['id'=>(int)$r['levelID'],'name'=>$r['levelName'],'creator'=>$r['userName'],'difficulty'=>$face,'stars'=>(int)$r['starStars'],'demon'=>(bool)$r['starDemon'],'autoLevel'=>(bool)$r['starAuto'],'featureState'=>(int)$r['starEpic'],'userCoins'=>(int)$r['coins'],'length'=>(int)$r['levelLength'],'platformer'=>false,'twoPlayer'=>(bool)$r['twoPlayer'],'likes'=>(int)$r['likes']];
     }
     public function dispatch(string $uid,string $method,string $path,?array $body,array $headers=[]): mixed {
         if(!preg_match('~^[a-zA-Z0-9_/-]{1,240}$~D',$path))self::deny('Invalid route.',400);
@@ -113,6 +117,7 @@ final class VersusService {
             $tag='"'.hash('sha256',json_encode($old,JSON_UNESCAPED_UNICODE)).'"';
             if(isset($headers['if-match']) && $headers['if-match']!==$tag)self::deny('The room changed. Retry.',412);
             $r=$old;
+            if(!$host && isset($b['mapDraw']) && ($b['mapDraw']['id']??'')!==($old['mapDraw']['id']??''))self::deny('Only the host can roll maps.');
             if(!$host&&!$guest){
                 if(!empty($r['guest'])||!empty($r['started'])||in_array($uid,$r['banned']??[],true))self::deny('Room unavailable.',409);
                 $admit=$this->s->get('admissions',$id.'-'.$uid);
@@ -126,11 +131,22 @@ final class VersusService {
                 foreach(['hostReady','hostEmoteAt','mapSelection','mapPool','banned','lastKickUid'] as $key)if(isset($b[$key]))$r[$key]=$b[$key];
                 $r['host']=$this->profile($uid);$r['hostSeen']=self::now();
                 if(empty($r['started'])){
-                    if(isset($b['level']))$r['level']=$this->level($b['level']);
+                    if(array_key_exists('mapSelection',$b)&&!array_key_exists('mapPool',$b))unset($r['mapPool']);
+                    $mapSettingsChanged=($r['mapSelection']??null)!=($old['mapSelection']??null)||($r['mapPool']??null)!=($old['mapPool']??null);
+                    if($mapSettingsChanged){
+                        $finishingDraw=isset($old['mapDraw'])&&($b['mapDraw']['id']??'')===$old['mapDraw']['id']&&!empty($b['mapDraw']['settled']);
+                        if(isset($old['mapDraw'])&&empty($old['mapDraw']['settled'])&&!$finishingDraw)self::deny('Wait for the roulette.',409);
+                        if(!isset($b['level']))unset($r['level']);
+                        if(!isset($b['mapDraw']))unset($r['mapDraw']);
+                        $r['hostReady']=$r['guestReady']=false;
+                    }
+                    $drawHandled=$this->roomDraw($r,$old,$b);
+                    if(!$drawHandled && isset($b['level']))$r['level']=$this->level($b['level']);
                     if(isset($b['rules']))$r['rules']=$this->rules($b['rules']);
                     if(!isset($b['guest'])){unset($r['guest']);$r['guestReady']=false;}
                     if(!empty($b['started'])){
                         if(empty($r['guest'])||empty($r['level'])||empty($r['hostReady'])||empty($r['guestReady']))self::deny('Both players must be ready.',409);
+                        if((!empty($r['mapSelection']['random'])||(!empty($r['mapPool']['random'])&&count($r['mapPool']['maps']??[])>=2))&&empty($r['mapDraw']['settled']))self::deny('Finish the roulette before starting.',409);
                         $matchID=bin2hex(random_bytes(16));
                         $r['started']=true;$r['launch']=['id'=>$matchID,'requestedAt'=>self::now(),'releasedAt'=>0,'hostLoaded'=>false,'guestLoaded'=>false];
                         $r['battle']=['id'=>$matchID,'host'=>[],'guest'=>[],'finishedAt'=>0,'timeLimitMs'=>($r['rules']['timeSeconds']??120)*1000];
