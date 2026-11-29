@@ -14,6 +14,8 @@ struct State {
     std::vector<std::string> enable;
     void status(std::string text) { std::lock_guard lock(mutex); message = std::move(text); percentage = -1; }
 };
+struct CleanupResult { bool removed = false; std::string error; };
+CleanupResult removePlatformerSaves();
 bool busy();
 std::shared_ptr<State> start();
 }

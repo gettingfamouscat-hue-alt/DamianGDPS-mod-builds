@@ -248,6 +248,26 @@ void run(Context context, std::shared_ptr<State> s) {
     s->done=true; active=false;
 }
 }
+CleanupResult removePlatformerSaves() {
+    CleanupResult result;
+    try {
+        auto mods=dirs::getModsDir().toStdPath().unwrap();
+        std::vector<fs::path> retired;
+        for (auto const& entry:fs::directory_iterator(mods)) {
+            if (entry.path().extension()!=".geode") continue;
+            auto metadata=ModMetadata::createFromGeodeFile(path(entry.path()));
+            if (!metadata.wasCompletelyUnparseable() && std::string(metadata.getID())=="sabe.platformersaves")
+                retired.push_back(entry.path());
+        }
+        if (retired.empty()) return result;
+        auto transaction="platformersaves-removal-"+std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
+        auto backup=(dirs::getGeodeSaveDir()/"mod-update-backups"/transaction).toStdPath().unwrap();
+        install::commit(mods,backup,{},{},retired);
+        result.removed=true;
+        log::info("Platformer Saves packages backed up and removed; saves and settings retained");
+    } catch (std::exception const& e) { result.error=e.what(); }
+    return result;
+}
 bool busy() { return active; }
 std::shared_ptr<State> start() {
     if (active.exchange(true)) return nullptr;

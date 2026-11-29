@@ -58,6 +58,12 @@ int main() {
         failed=false;
         try {commit(mods,root/"migration-rollback",{{"damian.versus-gdps",stage/"bad-migration.geode",{}}},[](size_t){throw std::runtime_error("Migration failed");},{mods/"unrelated.other.geode"});}catch(std::exception const&){failed=true;}
         require(failed && read(mods/"damian.versus-gdps.geode")=="GDPS-only client" && read(mods/"unrelated.other.geode")=="leave this alone","Migration rollback lost packages");
+        // Explicit, one-time removal is distinct from the ordinary exclusion policy.
+        commit(mods,root/"plat-removal",{},{},{mods/"sabe.platformersaves.geode",mods/"my-platformer-copy.geode"});
+        require(!fs::exists(mods/"sabe.platformersaves.geode") && !fs::exists(mods/"my-platformer-copy.geode"),"Excluded package removal failed");
+        require(read(root/"plat-removal"/"0.geode")=="keep my existing platformer version" && read(root/"plat-removal"/"1.geode")=="keep my platformer alias","Removed packages were not backed up");
+        require(read(saves/"CCLocalLevels.dat")=="unsaved-looking editor progress" && read(saves/"settings.json")=="keep my settings","Package cleanup touched save data");
+        require(read(mods/"unrelated.other.geode")=="leave this alone","Cleanup touched an unrelated mod");
         write(stage/"unsafe.geode","bad");write(root/"outside.geode","outside");
         failed=false;
         try {commit(mods,root/"unsafe-backup",{{"owner.bad",stage/"unsafe.geode",{root/"outside.geode"}}});}catch(std::exception const&){failed=true;}

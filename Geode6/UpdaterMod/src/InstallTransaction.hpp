@@ -41,7 +41,7 @@ inline void commit(fs::path const& mods, fs::path const& backup, std::vector<Pac
     std::vector<Package> packages;
     for (auto const& package : requested) if (autoUpdateAllowed(package.id)) packages.push_back(package);
     auto root = fs::canonical(mods);
-    if (packages.empty() || fs::exists(backup)) throw std::runtime_error("Invalid update transaction.");
+    if ((packages.empty() && retired.empty()) || fs::exists(backup)) throw std::runtime_error("Invalid update transaction.");
     fs::create_directories(backup);
     std::vector<Original> originals;
     std::set<fs::path> seen;

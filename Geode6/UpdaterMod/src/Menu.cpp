@@ -71,6 +71,21 @@ class $modify(DamianUpdateMenu,MenuLayer) {
         return true;
     }
     void addUpdateButton() {
+        static bool cleanupChecked=false;
+        if (!cleanupChecked && !Mod::get()->getSavedValue<bool>("platformersaves-removal-v1",false)) {
+            cleanupChecked=true;
+            auto result=updater::removePlatformerSaves();
+            if (!result.error.empty()) {
+                FLAlertLayer::create("Cleanup stopped", "Could not remove Platformer Saves: "+result.error+"\nYour saved progress was kept.", "OK")->show();
+            } else {
+                Mod::get()->setSavedValue("platformersaves-removal-v1",true);
+                if (result.removed) {
+                    Notification::create("Platformer Saves removed. Restarting...",NotificationIcon::Success)->show();
+                    runAction(CCSequence::create(CCDelayTime::create(1.5f),CallFuncExt::create([] {game::restart(true);}),nullptr));
+                    return;
+                }
+            }
+        }
         if (getChildByIDRecursive("auto-update-button"_spr)) return;
         auto* menu=typeinfo_cast<CCMenu*>(getChildByID("bottom-menu"));
         if (!menu) return;

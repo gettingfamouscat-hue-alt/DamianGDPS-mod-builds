@@ -29,7 +29,7 @@ try {
         $db->prepare('DELETE FROM versus2_sessions WHERE expiresAt<?')->execute([time()]);
         echo json_encode(['uid'=>$p['uid'],'name'=>$p['name'],'token'=>$token],JSON_THROW_ON_ERROR);exit;
     }
-    if($path==='release'){echo '{"version":"v0.1.2","gdpsOnly":true}';exit;}
+    if($path==='release'){echo json_encode(['version'=>$wire,'latestPackageVersion'=>'v0.1.2','gdpsOnly'=>true],JSON_THROW_ON_ERROR);exit;}
     $headers=array_change_key_case(getallheaders(),CASE_LOWER);
     $auth=$headers['authorization']??($_SERVER['HTTP_AUTHORIZATION']??'');
     if(!preg_match('/^Bearer ([a-f0-9]{64})$/D',$auth,$match))throw new DomainException('GDPS sign-in required.',401);
