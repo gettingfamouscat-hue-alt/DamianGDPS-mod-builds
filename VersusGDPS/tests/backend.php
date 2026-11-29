@@ -12,6 +12,17 @@ $db->exec("INSERT INTO levels VALUES (60,'GDPS Map','Creator',20,0,2,0,0,0,1,0,0
 $s=new VersusStore($db);$v=new VersusService($s);foreach([1,2,3] as $id)$v->identity($id,[]);
 function check($yes,$message){if(!$yes)throw new RuntimeException($message);}
 function denied($fn,$code){try{$fn();}catch(DomainException $e){check($e->getCode()===$code,'Wrong error: '.$e->getMessage());return;}throw new RuntimeException('Unauthorized action allowed.');}
+// Cosmetic access is a server-side account grant, independent of match/rating stats.
+$s->put('entitlements','gdps-1',['allCosmetics'=>true]);
+check($v->dispatch('gdps-1','GET','membership',null)['active']===true,'Owner cosmetics locked');
+check($v->dispatch('gdps-2','GET','membership',null)['active']===false,'Grant leaked to another account');
+$t=$v->dispatch('gdps-1','GET','achievements/gdps-1',null);
+check(count($t['titles'])===99 && count($t['achievements'])===92,'Incomplete cosmetic title grant');
+check($t['stats']['games']===0 && $t['stats']['wins']===0,'Cosmetic grant changed match stats');
+$v->dispatch('gdps-2','PUT','account/cosmetics',['allCosmetics'=>true,'membership'=>true]);
+check(!$v->dispatch('gdps-2','GET','membership',null)['active'],'Client forged entitlement');
+check($v->profile('gdps-1')['membership']===true && !$v->profile('gdps-2')['membership'],'Profile entitlement mismatch');
+check($v->dispatch('gdps-2','GET','achievements/gdps-2',null)['titles']===[0],'Titles leaked');
 $room=str_repeat('a',32);$b=['host'=>['uid'=>'gdps-1'],'rules'=>['mode'=>0,'attempts'=>5]];
 $r=$v->dispatch('gdps-1','PUT','rooms/'.$room,$b);check($r['host']['name']==='Host','Canonical identity lost');
 $join=$r;$join['guest']=['uid'=>'gdps-3'];denied(fn()=>$v->dispatch('gdps-2','PUT','rooms/'.$room,$join),403);

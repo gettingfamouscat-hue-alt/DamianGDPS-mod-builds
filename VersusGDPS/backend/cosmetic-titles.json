@@ -1,0 +1,398 @@
+[
+  {
+    "title": 0,
+    "achievement": ""
+  },
+  {
+    "title": 1,
+    "achievement": "first-steps"
+  },
+  {
+    "title": 2,
+    "achievement": "regular"
+  },
+  {
+    "title": 3,
+    "achievement": "veteran"
+  },
+  {
+    "title": 4,
+    "achievement": "versus-legend"
+  },
+  {
+    "title": 5,
+    "achievement": "first-blood"
+  },
+  {
+    "title": 6,
+    "achievement": "rising-rival"
+  },
+  {
+    "title": 7,
+    "achievement": "champion"
+  },
+  {
+    "title": 8,
+    "achievement": "conqueror"
+  },
+  {
+    "title": 9,
+    "achievement": "on-fire"
+  },
+  {
+    "title": 10,
+    "achievement": "unstoppable"
+  },
+  {
+    "title": 11,
+    "achievement": "ranked-rookie"
+  },
+  {
+    "title": 12,
+    "achievement": "ladder-climber"
+  },
+  {
+    "title": 13,
+    "achievement": "ranked-victor"
+  },
+  {
+    "title": 14,
+    "achievement": "warlord"
+  },
+  {
+    "title": 15,
+    "achievement": "contender"
+  },
+  {
+    "title": 16,
+    "achievement": "elite"
+  },
+  {
+    "title": 17,
+    "achievement": "grandmaster"
+  },
+  {
+    "title": 18,
+    "achievement": "top-100"
+  },
+  {
+    "title": 19,
+    "achievement": "top-10"
+  },
+  {
+    "title": 20,
+    "achievement": "finisher"
+  },
+  {
+    "title": 21,
+    "achievement": "completionist"
+  },
+  {
+    "title": 22,
+    "achievement": "first-try"
+  },
+  {
+    "title": 23,
+    "achievement": "demon-slayer"
+  },
+  {
+    "title": 24,
+    "achievement": "extreme-executioner"
+  },
+  {
+    "title": 25,
+    "achievement": "coin-collector"
+  },
+  {
+    "title": 26,
+    "achievement": "socialite"
+  },
+  {
+    "title": 27,
+    "achievement": "daily-duelist"
+  },
+  {
+    "title": 28,
+    "achievement": "marathoner"
+  },
+  {
+    "title": 29,
+    "achievement": "stalemate"
+  },
+  {
+    "title": 30,
+    "achievement": "host"
+  },
+  {
+    "title": 31,
+    "achievement": ""
+  },
+  {
+    "title": 32,
+    "achievement": ""
+  },
+  {
+    "title": 33,
+    "achievement": ""
+  },
+  {
+    "title": 34,
+    "achievement": ""
+  },
+  {
+    "title": 35,
+    "achievement": "eternal-duelist"
+  },
+  {
+    "title": 36,
+    "achievement": "overlord"
+  },
+  {
+    "title": 37,
+    "achievement": "rampage"
+  },
+  {
+    "title": 38,
+    "achievement": "godlike"
+  },
+  {
+    "title": 39,
+    "achievement": "ladder-veteran"
+  },
+  {
+    "title": 40,
+    "achievement": "ladder-legend"
+  },
+  {
+    "title": 41,
+    "achievement": "ranked-debut"
+  },
+  {
+    "title": 42,
+    "achievement": "ranked-duelist"
+  },
+  {
+    "title": 43,
+    "achievement": "ranked-overlord"
+  },
+  {
+    "title": 44,
+    "achievement": "mythic"
+  },
+  {
+    "title": 45,
+    "achievement": "number-one"
+  },
+  {
+    "title": 46,
+    "achievement": "perfectionist"
+  },
+  {
+    "title": 47,
+    "achievement": "map-master"
+  },
+  {
+    "title": 48,
+    "achievement": "coin-finder"
+  },
+  {
+    "title": 49,
+    "achievement": "coin-hoarder"
+  },
+  {
+    "title": 50,
+    "achievement": "treasure-king"
+  },
+  {
+    "title": 51,
+    "achievement": "networker"
+  },
+  {
+    "title": 52,
+    "achievement": "celebrity"
+  },
+  {
+    "title": 53,
+    "achievement": "lifer"
+  },
+  {
+    "title": 54,
+    "achievement": "party-host"
+  },
+  {
+    "title": 55,
+    "achievement": "grand-host"
+  },
+  {
+    "title": 56,
+    "achievement": "clean-sweep"
+  },
+  {
+    "title": 57,
+    "achievement": "untouchable"
+  },
+  {
+    "title": 58,
+    "achievement": "demon-hunter"
+  },
+  {
+    "title": 59,
+    "achievement": "demon-lord"
+  },
+  {
+    "title": 60,
+    "achievement": "extreme-master"
+  },
+  {
+    "title": 61,
+    "achievement": "mirror-match"
+  },
+  {
+    "title": 62,
+    "achievement": "extreme-legend"
+  },
+  {
+    "title": 63,
+    "achievement": "equilibrium"
+  },
+  {
+    "title": 64,
+    "achievement": "met-tipp7"
+  },
+  {
+    "title": 65,
+    "achievement": "s1-easy"
+  },
+  {
+    "title": 66,
+    "achievement": "s1-normal"
+  },
+  {
+    "title": 67,
+    "achievement": "s1-hard"
+  },
+  {
+    "title": 68,
+    "achievement": "s1-harder"
+  },
+  {
+    "title": 69,
+    "achievement": "s1-insane"
+  },
+  {
+    "title": 70,
+    "achievement": "s1-easy-demon"
+  },
+  {
+    "title": 71,
+    "achievement": "s1-medium-demon"
+  },
+  {
+    "title": 72,
+    "achievement": "s1-hard-demon"
+  },
+  {
+    "title": 73,
+    "achievement": "s1-insane-demon"
+  },
+  {
+    "title": 74,
+    "achievement": "s1-extreme-demon"
+  },
+  {
+    "title": 75,
+    "achievement": ""
+  },
+  {
+    "title": 76,
+    "achievement": ""
+  },
+  {
+    "title": 77,
+    "achievement": "s2-easy"
+  },
+  {
+    "title": 78,
+    "achievement": "s2-normal"
+  },
+  {
+    "title": 79,
+    "achievement": "s2-hard"
+  },
+  {
+    "title": 80,
+    "achievement": "s2-harder"
+  },
+  {
+    "title": 81,
+    "achievement": "s2-insane"
+  },
+  {
+    "title": 82,
+    "achievement": "s2-easy-demon"
+  },
+  {
+    "title": 83,
+    "achievement": "s2-medium-demon"
+  },
+  {
+    "title": 84,
+    "achievement": "s2-hard-demon"
+  },
+  {
+    "title": 85,
+    "achievement": "s2-insane-demon"
+  },
+  {
+    "title": 86,
+    "achievement": "s2-extreme-demon"
+  },
+  {
+    "title": 87,
+    "achievement": "s2-grandpa-demon"
+  },
+  {
+    "title": 88,
+    "achievement": "s2-veto"
+  },
+  {
+    "title": 89,
+    "achievement": "s2-gatekeeper"
+  },
+  {
+    "title": 90,
+    "achievement": "s2-cup-contender"
+  },
+  {
+    "title": 91,
+    "achievement": "s2-cup-champion"
+  },
+  {
+    "title": 92,
+    "achievement": "s2-demon-duelist"
+  },
+  {
+    "title": 93,
+    "achievement": "s2-demon-champion"
+  },
+  {
+    "title": 94,
+    "achievement": "s2-heat-wave"
+  },
+  {
+    "title": 95,
+    "achievement": "s2-inferno"
+  },
+  {
+    "title": 96,
+    "achievement": "s2-giant-slayer"
+  },
+  {
+    "title": 97,
+    "achievement": "s2-placed"
+  },
+  {
+    "title": 98,
+    "achievement": "s2-double-cup"
+  }
+]

@@ -36,7 +36,16 @@ trait VersusRecords {
         }
         if(str_starts_with($path,'achievements/')){
             $target=substr($path,13);$this->profile($target);$history=$this->s->all('hist-'.$target);$wins=0;foreach($history as $r)if(($r['result']??'')==='win'||!empty($r['won']))$wins++;
-            return ['uid'=>$target,'achievements'=>[],'titles'=>[0],'stats'=>['games'=>count($history),'wins'=>$wins]];
+            $titles=[0];$achievements=[];
+            if($this->allCosmetics($target)) {
+                $catalog=json_decode(file_get_contents(__DIR__.'/cosmetic-titles.json'),true,512,JSON_THROW_ON_ERROR);
+                foreach($catalog as $entry) {
+                    $titles[]=$entry['title'];
+                    if($entry['achievement']!=='')$achievements[]=['id'=>$entry['achievement'],'goal'=>1,'progress'=>1,'unlockedAt'=>1];
+                }
+                $titles=array_values(array_unique($titles));
+            }
+            return ['uid'=>$target,'achievements'=>$achievements,'titles'=>$titles,'stats'=>['games'=>count($history),'wins'=>$wins]];
         }
         if($path==='achievement-rates')return ['players'=>count($this->s->all('players')),'unlocked'=>(object)[]];
         if($path==='broadcasts'||$path==='broadcasts/latest'){$rows=$this->s->all('broadcasts');return $path==='broadcasts'?array_values($rows):($rows?end($rows):null);}

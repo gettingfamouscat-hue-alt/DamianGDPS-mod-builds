@@ -30,7 +30,15 @@ final class VersusService {
     public function __construct(private VersusStore $s) {}
     public static function now(): int {return (int)floor(microtime(true)*1000);}
     private static function deny(string $message,int $code=403): never {throw new DomainException($message,$code);}
-    public function profile(string $uid): array {return $this->s->get('players',$uid) ?? self::deny('GDPS player not found.',404);}
+    private function allCosmetics(string $uid): bool {
+        $grant=$this->s->get('entitlements',$uid);
+        return ($grant['allCosmetics']??false)===true;
+    }
+    public function profile(string $uid): array {
+        $p=$this->s->get('players',$uid) ?? self::deny('GDPS player not found.',404);
+        $p['membership']=$this->allCosmetics($uid);
+        return $p;
+    }
     public function identity(int $accountID,array $look): array {
         $q=$this->s->db->prepare('SELECT userName,isActive FROM accounts WHERE accountID=?');$q->execute([$accountID]);$a=$q->fetch(PDO::FETCH_ASSOC);
         if (!$a || (int)$a['isActive']!==1) self::deny('Active GDPS account required.',401);
@@ -51,7 +59,7 @@ final class VersusService {
             $p=$this->profile($uid);$p['lastSeen']=self::now();$this->s->put('players',$uid,$p);
             if($path==='account/sync')return ['action'=>'ok','argon'=>'gdps','cosmetics'=>$p['cosmetics']??(object)[]];
             if($path==='account/cosmetics' && $method==='PUT') {$p['cosmetics']=$body??[];$this->s->put('players',$uid,$p);return $p['cosmetics'];}
-            if($path==='membership')return ['active'=>false];
+            if($path==='membership')return ['active'=>$this->allCosmetics($uid)];
             if($path==='groups'||str_starts_with($path,'groups/'))return $this->groups($uid,$method,$path,$body);
             if($path==='rooms' && $method==='GET') {
                 $rows=[];foreach($this->s->all('rooms') as $id=>$r)if(($r['hostSeen']??0)>self::now()-45000)$rows[$id]=$r;
