@@ -26,6 +26,7 @@ require_once __DIR__.'/Ranked.php';
 require_once __DIR__.'/Groups.php';
 require_once __DIR__.'/Records.php';
 require_once __DIR__.'/BattleRules.php';
+require_once __DIR__.'/Moderation.php';
 final class VersusService {
     use VersusRanked, VersusGroups, VersusRecords, VersusRoomMaps;
     public function __construct(private VersusStore $s) {}
@@ -41,6 +42,7 @@ final class VersusService {
         return $p;
     }
     public function identity(int $accountID,array $look): array {
+        VersusModeration::assertAllowed($this->s,'gdps-'.$accountID);
         $q=$this->s->db->prepare('SELECT userName,isActive FROM accounts WHERE accountID=?');$q->execute([$accountID]);$a=$q->fetch(PDO::FETCH_ASSOC);
         if (!$a || (int)$a['isActive']!==1) self::deny('Active GDPS account required.',401);
         $uid='gdps-'.$accountID;$p=$this->s->get('players',$uid)??[];
@@ -60,6 +62,7 @@ final class VersusService {
     public function dispatch(string $uid,string $method,string $path,?array $body,array $headers=[]): mixed {
         if(!preg_match('~^[a-zA-Z0-9_/-]{1,240}$~D',$path))self::deny('Invalid route.',400);
         return $this->s->transaction(function()use($uid,$method,$path,$body,$headers){
+            VersusModeration::assertAllowed($this->s,$uid);
             $p=$this->profile($uid);$p['lastSeen']=self::now();$this->s->put('players',$uid,$p);
             if($path==='account/sync')return ['action'=>'ok','argon'=>'gdps','cosmetics'=>$p['cosmetics']??(object)[]];
             if($path==='account/cosmetics' && $method==='PUT') {$p['cosmetics']=$body??[];$this->s->put('players',$uid,$p);return $p['cosmetics'];}

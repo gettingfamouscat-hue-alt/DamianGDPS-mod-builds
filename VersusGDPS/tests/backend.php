@@ -146,4 +146,36 @@ $pr=$v->dispatch('gdps-1','PUT','rooms/'.$poolRoom,$pr);
 check(!isset($pr['mapPool'])&&!isset($pr['mapDraw'])&&!isset($pr['level'])&&!$pr['guestReady'],'Switching from Map Pool kept stale roulette state');
 
 
+// Timed Versus restrictions apply to fresh sign-ins and existing authenticated requests.
+$jan=strtotime('2028-01-31 12:34:56 UTC')*1000+123;
+check(VersusModeration::expiry(1,'months',$jan)===strtotime('2028-02-29 12:34:56 UTC')*1000+123,'Month-end expiry was not clamped');
+check(VersusModeration::expiry(1,'years',strtotime('2028-02-29 10:00:00 UTC')*1000)===strtotime('2029-02-28 10:00:00 UTC')*1000,'Leap-year expiry incorrect');
+check(VersusModeration::expiry(2,'weeks',$jan)===$jan+14*86400000,'Week expiry incorrect');
+check(VersusModeration::expiry(5,'seconds',$jan)===$jan+5000,'Second expiry incorrect');
+check(VersusModeration::expiry(3,'days',$jan)===$jan+3*86400000,'Day expiry incorrect');
+denied(fn()=>VersusModeration::expiry(0,'days',$jan),400);
+denied(fn()=>VersusModeration::expiry(1,'hours',$jan),400);
+denied(fn()=>VersusModeration::expiry(101,'years',$jan),400);
+$moderation=new VersusModeration($s);
+denied(fn()=>$moderation->change(2,3,VersusService::now()+60000),403);
+$db->exec("UPDATE accounts SET userName='damian2026gd',isAdmin=1 WHERE accountID=1");
+$s->put('queue','classic-gdps-2',['uid'=>'gdps-2','cup'=>'classic','at'=>VersusService::now()]);
+$s->put('groups','restriction-test',['hostUid'=>'gdps-2','members'=>[['profile'=>['uid'=>'gdps-2'],'ready'=>true],['profile'=>['uid'=>'gdps-3'],'ready'=>true]],'battle'=>['active'=>true]]);
+$moderation->change(1,2,VersusService::now()+60000,'Test block');
+denied(fn()=>$v->identity(2,[]),403);
+denied(fn()=>$v->dispatch('gdps-2','GET','membership',null),403);
+denied(fn()=>$v->dispatch('gdps-2','GET','rooms',null),403);
+denied(fn()=>$v->dispatch('gdps-2','GET','ranked/classic',null),403);
+check($s->get('queue','classic-gdps-2')===null,'Blocked player remained in Ranked queue');
+$group=$s->get('groups','restriction-test');check(count($group['members'])===1&&$group['hostUid']==='gdps-3'&&!isset($group['battle']),'Blocked member stayed in group');
+check($v->dispatch('gdps-3','GET','membership',null)['active']===false,'Other player was blocked');
+check((int)$db->query('SELECT isActive FROM accounts WHERE accountID=2')->fetchColumn()===1,'Versus block disabled regular GDPS account');
+$expired=$s->get('restrictions','gdps-2');$expired['until']=VersusService::now()-1;$s->put('restrictions','gdps-2',$expired);
+check($v->dispatch('gdps-2','GET','membership',null)['active']===false,'Expired block did not restore access');
+$moderation->change(1,2,VersusService::now()+60000);
+$moderation->change(1,2,null);
+check($v->dispatch('gdps-2','GET','membership',null)['active']===false,'Manual unblock did not restore access');
+denied(fn()=>$moderation->change(1,1,VersusService::now()+60000),400);
+echo "PASS: owner-only timed Versus moderation, seconds/days/weeks/months/years, calendar boundaries, sign-in/session enforcement, queue/group cleanup, automatic expiry and early unblock.\n";
+
 check(!$db->inTransaction(),'Transaction leaked');echo "PASS: isolated GDPS profiles, room creation/join/readiness/start, canonical levels, best-progress persistence, forged-player rejection, private-level rejection, result settlement, Ranked pairing/ratings/idempotency, private groups/load barriers/results, roulette publication/settlement, native Ready-to-Start flow, and transaction rollback. No real data changed.\n";

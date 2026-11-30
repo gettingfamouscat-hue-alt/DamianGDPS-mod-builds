@@ -1,0 +1,18 @@
+Versus timed access controls
+
+Install the updated VersusGDPS/backend files into the server's versus2 folder.
+The existing versus2_docs table stores restrictions and moderation audit entries;
+no schema migration is needed. Copy tools/versusModeration.php and
+ tools/desktop/catalog.php from this ServerUpdates folder into the existing
+owner-tools installation. It uses the existing owner login and CSRF protection.
+
+Owner console > Players & moderation > Versus access accepts a GDPS username
+or account ID, a positive whole-number duration, and seconds/days/weeks/months/
+years. Blocks cover both casual and ranked requests, including existing sessions.
+Expiry is automatic; Lift block now restores access immediately. Month/year
+expiries use the UTC calendar and clamp the day to the last valid date. The limit
+is 100 years. Regular GDPS access, levels and saved stats are not disabled by a
+Versus-only block. Active queues/rooms are cleared when a block is applied.
+
+Run VersusGDPS/tests/backend.php with private test credentials for isolated
+MySQL temporary-table tests, including moderation permission and expiry cases.
