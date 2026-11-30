@@ -1,0 +1,10 @@
+{
+  "geode": "6.0.0",
+  "gd": {"win": "2.2091", "mac": "2.2091", "android": "2.2091", "ios": "2.2091"},
+  "id": "damian.uncomplete-main-levels",
+  "name": "Uncomplete Main Levels",
+  "version": "v1.0.0",
+  "developer": "damian",
+  "description": "Uncomplete RobTop's classic main levels and remove their earned stars and demon credit.",
+  "tags": ["utility", "interface"]
+}
