@@ -16,3 +16,8 @@ Versus-only block. Active queues/rooms are cleared when a block is applied.
 
 Run VersusGDPS/tests/backend.php with private test credentials for isolated
 MySQL temporary-table tests, including moderation permission and expiry cases.
+
+For an active block, Add time extends its CURRENT expiry using the selected
+duration and unit. It preserves the original reason, records an audit entry,
+and rejects expired/lifted blocks. Extensions are serialized with other Versus
+updates so concurrent additions accumulate. The same 100-year remaining limit applies.

@@ -49,6 +49,26 @@ final class VersusModeration {
         });
     }
 
+    public function extend(int $actor,int $target,int $amount,string $unit): int {
+        $this->owner($actor);
+        if($target===$actor) throw new DomainException('Choose another account.',400);
+        return $this->s->transaction(function()use($actor,$target,$amount,$unit){
+            $uid='gdps-'.$target;$previous=$this->s->get('restrictions',$uid);
+            $now=VersusService::now();
+            if(!$previous||!is_int($previous['until']??null)||$previous['until']<=$now)
+                throw new DomainException('Only an active Versus block can be extended. Create a new block for this player instead.',409);
+            $until=self::expiry($amount,$unit,$previous['until']);
+            if($until>self::expiry(100,'years',$now))
+                throw new DomainException('The extended block must end within the next 100 years.',400);
+            $entry=$previous;$entry['until']=$until;$entry['actor']=$actor;$entry['changedAt']=$now;
+            $this->s->put('restrictions',$uid,$entry);
+            $this->s->put('moderation_log',bin2hex(random_bytes(16)),[
+                'action'=>'extend','amount'=>$amount,'unit'=>$unit,'previous'=>$previous,'restriction'=>$entry
+            ]);
+            return $until;
+        });
+    }
+
     public function disconnect(string $uid): void {
         foreach($this->s->all('queue') as $id=>$q) if(($q['uid']??'')===$uid) $this->s->put('queue',$id,null);
         foreach($this->s->all('matches') as $id=>$m) {

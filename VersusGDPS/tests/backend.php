@@ -162,6 +162,26 @@ $db->exec("UPDATE accounts SET userName='damian2026gd',isAdmin=1 WHERE accountID
 $s->put('queue','classic-gdps-2',['uid'=>'gdps-2','cup'=>'classic','at'=>VersusService::now()]);
 $s->put('groups','restriction-test',['hostUid'=>'gdps-2','members'=>[['profile'=>['uid'=>'gdps-2'],'ready'=>true],['profile'=>['uid'=>'gdps-3'],'ready'=>true]],'battle'=>['active'=>true]]);
 $moderation->change(1,2,VersusService::now()+60000,'Test block');
+$before=$s->get('restrictions','gdps-2');
+denied(fn()=>$moderation->extend(3,2,1,'days'),403);
+denied(fn()=>$moderation->extend(1,3,1,'days'),409);
+$extended=$moderation->extend(1,2,2,'days');
+check($extended===$before['until']+2*86400000,'Extension restarted from now instead of current expiry');
+check($s->get('restrictions','gdps-2')['reason']==='Test block','Extension removed original reason');
+$extendedAgain=$moderation->extend(1,2,5,'seconds');
+check($extendedAgain===$extended+5000,'Repeated extension lost previously added time');
+$month=$moderation->extend(1,2,1,'months');
+check($month===VersusModeration::expiry(1,'months',$extendedAgain),'Calendar month extension used wrong base');
+$week=$moderation->extend(1,2,1,'weeks');
+$year=$moderation->extend(1,2,1,'years');
+check($week===$month+7*86400000&&$year===VersusModeration::expiry(1,'years',$week),'Week/year extension incorrect');
+denied(fn()=>$moderation->extend(1,2,0,'days'),400);
+denied(fn()=>$moderation->extend(1,2,1,'hours'),400);
+denied(fn()=>$moderation->extend(1,2,100,'years'),400);
+check($s->get('restrictions','gdps-2')['until']===$year,'Invalid extension changed expiry');
+$audits=array_filter($s->all('moderation_log'),fn($r)=>($r['action']??'')==='extend');
+check(count($audits)===5,'Extension audit entries missing');
+
 denied(fn()=>$v->identity(2,[]),403);
 denied(fn()=>$v->dispatch('gdps-2','GET','membership',null),403);
 denied(fn()=>$v->dispatch('gdps-2','GET','rooms',null),403);
@@ -171,11 +191,14 @@ $group=$s->get('groups','restriction-test');check(count($group['members'])===1&&
 check($v->dispatch('gdps-3','GET','membership',null)['active']===false,'Other player was blocked');
 check((int)$db->query('SELECT isActive FROM accounts WHERE accountID=2')->fetchColumn()===1,'Versus block disabled regular GDPS account');
 $expired=$s->get('restrictions','gdps-2');$expired['until']=VersusService::now()-1;$s->put('restrictions','gdps-2',$expired);
+denied(fn()=>$moderation->extend(1,2,1,'days'),409);
 check($v->dispatch('gdps-2','GET','membership',null)['active']===false,'Expired block did not restore access');
 $moderation->change(1,2,VersusService::now()+60000);
 $moderation->change(1,2,null);
+denied(fn()=>$moderation->extend(1,2,1,'days'),409);
+denied(fn()=>$moderation->extend(1,1,1,'days'),400);
 check($v->dispatch('gdps-2','GET','membership',null)['active']===false,'Manual unblock did not restore access');
 denied(fn()=>$moderation->change(1,1,VersusService::now()+60000),400);
-echo "PASS: owner-only timed Versus moderation, seconds/days/weeks/months/years, calendar boundaries, sign-in/session enforcement, queue/group cleanup, automatic expiry and early unblock.\n";
+echo "PASS: owner-only timed Versus moderation, seconds/days/weeks/months/years, calendar boundaries, sign-in/session enforcement, queue/group cleanup, automatic expiry, extensions from the current expiry, extension audit/permission checks, and early unblock.\n";
 
 check(!$db->inTransaction(),'Transaction leaked');echo "PASS: isolated GDPS profiles, room creation/join/readiness/start, canonical levels, best-progress persistence, forged-player rejection, private-level rejection, result settlement, Ranked pairing/ratings/idempotency, private groups/load barriers/results, roulette publication/settlement, native Ready-to-Start flow, and transaction rollback. No real data changed.\n";
