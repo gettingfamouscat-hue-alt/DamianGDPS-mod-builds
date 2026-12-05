@@ -3,6 +3,7 @@
 #include <Geode/ui/TextInput.hpp>
 #include <functional>
 #include <unordered_map>
+#include <chrono>
 #include "Results.hpp"
 
 using namespace geode::prelude;
@@ -71,6 +72,8 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         Ref<CCMenuItemSpriteExtra> stop;
         int nextRawPage = 0;
         int remaining = 50;
+        int renderedPage = -1, renderedCount = 0;
+        double lastNetworkRequest = 0;
         bool busy = false, exited = false, recent = false;
     };
     bool filtered() { return m_fields->recent && !m_fields->query.empty(); }
@@ -92,11 +95,19 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         if (m_leftArrow) m_leftArrow->setVisible(m_fields->results.page > 0 && !m_fields->busy);
         if (m_rightArrow) m_rightArrow->setVisible(m_fields->results.canNext() && !m_fields->busy);
         if (m_cancelSearchBtn) m_cancelSearchBtn->setVisible(false);
+        if (m_circle) m_circle->setVisible(m_fields->busy && static_cast<int>(m_fields->results.ids.size()) <= m_fields->results.page * NameResults::pageSize);
         showStop();
     }
-    void display() {
+    void display(bool preserveScroll = false) {
         if (m_fields->exited || !m_searchObject) return;
         auto& results = m_fields->results; results.clamp();
+        bool restore = preserveScroll && m_fields->renderedCount > 0 && m_fields->renderedPage == results.page;
+        float oldY = 0.f, oldHeight = 0.f;
+        if (restore && m_list && m_list->m_listView && m_list->m_listView->m_tableView) {
+            auto content = m_list->m_listView->m_tableView->m_contentLayer;
+            if (content) { oldY = content->getPositionY(); oldHeight = content->getContentSize().height; }
+            else restore = false;
+        } else restore = false;
         auto page = CCArray::create();
         int start = results.page * NameResults::pageSize;
         int end = std::min(start + NameResults::pageSize, static_cast<int>(results.ids.size()));
@@ -106,6 +117,15 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         LevelBrowserLayer::loadLevelsFinished(page, key.c_str(), 0);
         m_itemCount = static_cast<int>(results.ids.size());
         m_pageStartIdx = start; m_pageEndIdx = end;
+        if (restore && m_list && m_list->m_listView && m_list->m_listView->m_tableView) {
+            auto table = m_list->m_listView->m_tableView;
+            if (auto content = table->m_contentLayer) {
+                auto low = table->getMinY(), high = table->getMaxY();
+                content->setPositionY(std::clamp(oldY + oldHeight - content->getContentSize().height,
+                    std::min(low, high), std::max(low, high)));
+            }
+        }
+        m_fields->renderedPage = results.page; m_fields->renderedCount = end - start;
         status();
     }
     void startScan(bool reset) {
@@ -114,6 +134,7 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         if (!m_fields->results.needsMore()) { display(); return; }
         m_fields->remaining = 50; m_fields->busy = true;
         if (m_circle) m_circle->setVisible(true);
+        if (reset || m_fields->renderedPage != m_fields->results.page) display();
         status();
         fetchNext(0.f);
     }
@@ -125,9 +146,15 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         m_fields->keys.push_back(m_fields->requestKey);
         auto manager = GameLevelManager::get();
         manager->m_levelManagerDelegate = this;
-        if (auto cached = manager->getStoredOnlineLevels(m_fields->requestKey.c_str()))
+        if (auto cached = manager->getStoredOnlineLevels(m_fields->requestKey.c_str())) {
             loadLevelsFinished(cached, m_fields->requestKey.c_str(), 0);
-        else manager->getOnlineLevels(request.data());
+        } else {
+            double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            double wait = .51 - (now - m_fields->lastNetworkRequest);
+            if (wait > 0) { scheduleOnce(schedule_selector(RecentNameBrowser::fetchNext), static_cast<float>(wait)); return; }
+            m_fields->lastNetworkRequest = now;
+            manager->getOnlineLevels(request.data());
+        }
     }
     void applyFilter(std::string query) {
         if (m_fields->exited || !m_fields->recent || !m_searchObject) return;
@@ -145,7 +172,7 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         auto popup = NameFilterPopup::create(m_fields->query, [self](std::string query) { self->applyFilter(std::move(query)); });
         if (popup) popup->show();
     }
-    void onStop(CCObject*) { cancelScan(); display(); }
+    void onStop(CCObject*) { cancelScan(); display(true); }
     bool init(GJSearchObject* object) {
         m_fields->recent = recentLevels(object);
         if (m_fields->recent) {
@@ -195,6 +222,7 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         if (!filtered()) { LevelBrowserLayer::loadLevelsFinished(levels, key, type); return; }
         if (m_fields->exited || !m_fields->busy || !key || m_fields->requestKey != key) return;
         auto query = fold(m_fields->query);
+        auto previousCount = m_fields->results.ids.size();
         if (levels) for (auto level : CCArrayExt<GJGameLevel*>(levels)) {
             if (fold(level->m_levelName).find(query) == std::string::npos) continue;
             int id = level->m_levelID.value();
@@ -203,18 +231,20 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         unsigned rawCount = levels ? levels->count() : 0;
         ++m_fields->nextRawPage; --m_fields->remaining;
         m_fields->results.more = rawCount >= 10;
+        if (m_fields->results.ids.size() != previousCount) display(true);
         if (m_fields->results.needsMore() && m_fields->remaining > 0) {
-            status(); scheduleOnce(schedule_selector(RecentNameBrowser::fetchNext), .75f);
+            status(); scheduleOnce(schedule_selector(RecentNameBrowser::fetchNext), 0.f);
         } else {
             bool partial = m_fields->results.needsMore();
-            cancelScan(); display();
+            cancelScan();
+            if (m_fields->results.ids.size() != previousCount) status(); else display(true);
             if (partial) Notification::create("Next continues checking older Recent levels.", NotificationIcon::Info)->show();
         }
     }
     void loadLevelsFailed(char const* key, int type) {
         if (!filtered()) { LevelBrowserLayer::loadLevelsFailed(key, type); return; }
         if (!m_fields->busy || !key || m_fields->requestKey != key) return;
-        cancelScan(); display();
+        cancelScan(); display(true);
         Notification::create("Could not load older levels. Next retries.", NotificationIcon::Error)->show();
     }
 };
