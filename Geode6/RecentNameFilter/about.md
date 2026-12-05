@@ -1,7 +1,7 @@
 # Recent Name Filter
 
-Open Recent and press **Name filter**. Enter text and press Apply. A level matches if its title contains the text anywhere; English letter case does not matter. Clear restores the usual Recent tab.
+Open Recent and press **Name filter**. Matches contain your text anywhere in the title, ignoring English letter case. Clear restores the ordinary Recent tab.
 
-The mod filters the normal Recent responses on your device and keeps their original order. If a page has no matches, it checks the next page, up to 20 pages per action. Next continues toward older levels; Previous checks newer levels. Stop ends the current scan. A blank result means those pages had no matches, rather than that every uploaded level was searched. Network errors stop the scan.
+Matching levels from multiple Recent pages are collected into normal result pages, newest level ID first. Raw Recent pages load in the background, without jumping the displayed list between pages. Next loads older matches; Previous shows already collected newer matches. A partial results page fills before another page is created.
 
-This uses GD's normal requests and works with official GD without requiring a server change. The last filter is remembered. Other search tabs are unchanged.
+Each action checks up to 50 raw Recent pages, stopping earlier when a full result page is ready. If fewer matches are found, Next continues farther back. Stop pauses fetching. This searches the Recent feed available through GD, rather than claiming to index every level ever uploaded. The last filter is remembered. Other search tabs are unchanged.

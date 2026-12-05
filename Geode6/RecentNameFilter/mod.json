@@ -3,7 +3,7 @@
   "gd": {"win": "2.2091", "mac": "2.2091", "android": "2.2091", "ios": "2.2091"},
   "id": "damian.recent-name-filter",
   "name": "Recent Name Filter",
-  "version": "v1.0.0",
+  "version": "v1.0.1",
   "developer": "damian",
   "description": "Filter Recent levels by text anywhere in their title."
 }
