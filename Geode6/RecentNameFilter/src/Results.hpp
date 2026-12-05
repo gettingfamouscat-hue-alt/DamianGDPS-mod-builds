@@ -4,6 +4,10 @@
 #include <vector>
 #include <unordered_map>
 
+inline bool supportsNameSorting(int type, bool levels) {
+    return levels && (type == 0 || type == 1 || type == 2 || type == 4);
+}
+
 struct NameResults {
     static constexpr int pageSize = 10;
     std::vector<int> ids;

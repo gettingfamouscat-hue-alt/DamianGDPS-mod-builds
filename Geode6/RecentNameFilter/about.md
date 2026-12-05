@@ -9,3 +9,5 @@ Matches appear as soon as each response arrives, including partial pages. Multip
 Like sorting uses GD's net like score: Most disliked puts the lowest, most negative scores first; Most liked puts the highest scores first. Sorting applies to the results loaded so far, rather than claiming to rank every uploaded level. Newest uses descending level ID. Up to 50 response pages are fetched per batch; Next continues loading more when needed. Cached pages have no request delay; network request starts are limited to two per second.
 
 The saved name filter applies to Recent only. Sort choices are remembered separately for Recent and normal search. Other tabs are unchanged. Compatible with GD 2.2091 / Geode 6.
+
+Sort is also available on GD's normal Most Liked and Downloaded search routes, including searches opened with no text. Player and list searches are excluded.

@@ -3,7 +3,7 @@
   "gd": {"win": "2.2091", "mac": "2.2091", "android": "2.2091", "ios": "2.2091"},
   "id": "damian.recent-name-filter",
   "name": "Recent Name Filter",
-  "version": "v1.0.3",
+  "version": "v1.0.4",
   "developer": "damian",
   "description": "Filter Recent names and sort Recent or normal searches by likes, dislikes, or newest."
 }

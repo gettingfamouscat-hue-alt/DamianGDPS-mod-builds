@@ -1,6 +1,12 @@
 #include "../src/Results.hpp"
 #include <cassert>
 int main() {
+    assert(supportsNameSorting(0,true)); // Text search.
+    assert(supportsNameSorting(1,true)); // Downloaded / default browser.
+    assert(supportsNameSorting(2,true)); // Most Liked / normal search.
+    assert(supportsNameSorting(4,true)); // Recent.
+    assert(!supportsNameSorting(14,true)); // Player search.
+    assert(!supportsNameSorting(0,false)); // List search.
     NameResults results;
     results.add(100); // A matching level on the first raw Recent page.
     assert(results.needsMore()); // A single match must not stop the search.

@@ -12,7 +12,7 @@ using namespace geode::prelude;
 namespace {
 bool noResultsResponse = false;
 bool supportedLevels(GJSearchObject* object) {
-    return object && (object->m_searchType == SearchType::Recent || object->m_searchType == SearchType::Search) && object->isLevelSearchObject();
+    return object && supportsNameSorting(static_cast<int>(object->m_searchType), object->isLevelSearchObject());
 }
 bool recentLevels(GJSearchObject* object) {
     return object && object->m_searchType == SearchType::Recent && object->isLevelSearchObject();
