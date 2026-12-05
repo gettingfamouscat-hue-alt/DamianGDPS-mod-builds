@@ -1,9 +1,11 @@
 # Recent Name Filter
 
-Open Recent and press **Name filter**. Matches contain your text anywhere in the title, ignoring English letter case. Clear restores the ordinary Recent tab.
+Recent has **Name filter** and **Sort** buttons. Normal level searches also have **Sort**. The choices are Default, Newest first, Most liked first, and Most disliked first.
 
-Matching levels from multiple Recent pages are collected into normal result pages, newest level ID first. Raw Recent pages load in the background, without jumping the displayed list between pages. Next loads older matches; Previous shows already collected newer matches. A partial results page fills before another page is created.
+Name matching includes text anywhere in the title and ignores English letter case. Text filters use GD's name search to find older matching titles directly instead of scanning unrelated recent uploads. Numeric-only name filters use the Recent feed, because GD interprets a numeric search as a level ID. Clear restores the ordinary Recent feed while keeping the selected like sort.
 
-Each action checks up to 50 raw Recent pages, stopping earlier when a full result page is ready. If fewer matches are found, Next continues farther back. Stop pauses fetching. This searches the Recent feed available through GD, rather than claiming to index every level ever uploaded. The last filter is remembered. Other search tabs are unchanged.
+Matches appear as soon as each response arrives, including partial pages. Multiple responses are combined into ordinary result pages. More results load in the background without visibly switching through raw pages. The list keeps its scroll position as results arrive. Next and Previous can browse already loaded pages while the search continues. Stop pauses further requests.
 
-Matches appear immediately as each response arrives; the list keeps its scroll position while more matches are added. Cached pages are processed without a request delay. Network requests are paced at no more than two starts per second.
+Like sorting uses GD's net like score: Most disliked puts the lowest, most negative scores first; Most liked puts the highest scores first. Sorting applies to the results loaded so far, rather than claiming to rank every uploaded level. Newest uses descending level ID. Up to 50 response pages are fetched per batch; Next continues loading more when needed. Cached pages have no request delay; network request starts are limited to two per second.
+
+The saved name filter applies to Recent only. Sort choices are remembered separately for Recent and normal search. Other tabs are unchanged. Compatible with GD 2.2091 / Geode 6.

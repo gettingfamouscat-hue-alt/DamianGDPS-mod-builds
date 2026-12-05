@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelBrowserLayer.hpp>
+#include <Geode/modify/GameLevelManager.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <functional>
 #include <unordered_map>
@@ -9,6 +10,10 @@
 using namespace geode::prelude;
 
 namespace {
+bool noResultsResponse = false;
+bool supportedLevels(GJSearchObject* object) {
+    return object && (object->m_searchType == SearchType::Recent || object->m_searchType == SearchType::Search) && object->isLevelSearchObject();
+}
 bool recentLevels(GJSearchObject* object) {
     return object && object->m_searchType == SearchType::Recent && object->isLevelSearchObject();
 }
@@ -35,7 +40,7 @@ class NameFilterPopup : public Popup {
         m_input->setCommonFilter(CommonFilter::Any);
         m_input->setMaxCharCount(40); m_input->setString(query);
         m_input->setPosition({180.f, 113.f}); m_mainLayer->addChild(m_input);
-        auto note = CCLabelBMFont::create("Collects matches from later Recent pages", "chatFont.fnt");
+        auto note = CCLabelBMFont::create("Finds matching names directly, including older levels", "chatFont.fnt");
         note->setScale(.6f); note->setPosition({180.f, 78.f}); m_mainLayer->addChild(note);
         auto add = [&](char const* caption, float x, SEL_MenuHandler handler) {
             auto sprite = ButtonSprite::create(caption); sprite->setScale(.65f);
@@ -59,12 +64,38 @@ public:
         if (ret->init(query, std::move(apply))) { ret->autorelease(); return ret; }
         delete ret; return nullptr;
     }
+ };
+class LikeSortPopup : public Popup {
+    std::function<void(int)> m_apply;
+    bool init(std::function<void(int)> apply) {
+        if(!Popup::init(340.f,270.f))return false;
+        setTitle("Sort levels");m_apply=std::move(apply);
+        char const* labels[]={"Default","Newest first","Most liked first","Most disliked first"};
+        for(int i=0;i<4;++i){
+            auto sprite=ButtonSprite::create(labels[i]);sprite->setScale(.62f);
+            auto button=CCMenuItemSpriteExtra::create(sprite,this,menu_selector(LikeSortPopup::onPick));
+            button->setTag(i);button->setPosition({170.f,211.f-i*43.f});m_buttonMenu->addChild(button);
+        }
+        auto note=CCLabelBMFont::create("Sorts loaded matches; more load in the background", "chatFont.fnt");
+        note->setScale(.48f);note->setPosition({170.f,35.f});m_mainLayer->addChild(note);return true;
+    }
+    void onPick(CCObject* sender){auto mode=sender->getTag();auto apply=m_apply;onClose(nullptr);apply(mode);}
+public:
+    static LikeSortPopup* create(std::function<void(int)> apply){auto p=new LikeSortPopup;if(p->init(std::move(apply))){p->autorelease();return p;}delete p;return nullptr;}
 };
 }
 
+class $modify(NameResponseManager, GameLevelManager) {
+    void onGetOnlineLevelsCompleted(std::string response,std::string tag){
+        bool previous=noResultsResponse;noResultsResponse=response=="-1";
+        GameLevelManager::onGetOnlineLevelsCompleted(std::move(response),std::move(tag));
+        noResultsResponse=previous;
+    }
+};
+
 class $modify(RecentNameBrowser, LevelBrowserLayer) {
     struct Fields {
-        std::string query, requestKey;
+        std::string query, requestKey, lastRawPage;
         NameResults results;
         std::unordered_map<int, Ref<GJGameLevel>> levels;
         std::vector<std::string> keys;
@@ -74,9 +105,10 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         int remaining = 50;
         int renderedPage = -1, renderedCount = 0;
         double lastNetworkRequest = 0;
-        bool busy = false, exited = false, recent = false;
+        int sortMode = 1;
+        bool busy = false, exited = false, recent = false, enabled = false;
     };
-    bool filtered() { return m_fields->recent && !m_fields->query.empty(); }
+    bool filtered() { return m_fields->enabled && (m_fields->recent ? (!m_fields->query.empty() || m_fields->sortMode >= 2) : m_fields->sortMode != 0); }
     void showStop() { if (m_fields->stop) m_fields->stop->setVisible(m_fields->busy); }
     void setSearch(GJSearchObject* object) {
         if (m_searchObject == object) return;
@@ -87,20 +119,21 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         m_fields->busy = false; showStop();
     }
     void status() {
-        if (m_countText) m_countText->setString(fmt::format("{} matches{}{}", m_fields->results.ids.size(),
-            m_fields->busy ? " | checking older levels" : "", m_fields->results.more && !m_fields->busy ? " | Next loads older" : "").c_str());
+        char const* orders[]={"Default","Newest","Most liked","Most disliked"};
+        if (m_countText) m_countText->setString(fmt::format("{} | {} found{}", orders[m_fields->sortMode],m_fields->results.ids.size(),
+            m_fields->busy ? " | loading more" : (m_fields->results.more ? " | more available" : "")).c_str());
         if (m_pageText) m_pageText->setString(std::to_string(m_fields->results.page + 1).c_str());
         if (m_pageBtn) m_pageBtn->setEnabled(false);
         if (m_lastBtn) m_lastBtn->setVisible(false);
-        if (m_leftArrow) m_leftArrow->setVisible(m_fields->results.page > 0 && !m_fields->busy);
-        if (m_rightArrow) m_rightArrow->setVisible(m_fields->results.canNext() && !m_fields->busy);
+        if (m_leftArrow) m_leftArrow->setVisible(m_fields->results.page > 0);
+        if (m_rightArrow) m_rightArrow->setVisible(static_cast<int>(m_fields->results.ids.size())>(m_fields->results.page+1)*NameResults::pageSize || (!m_fields->busy && m_fields->results.canNext()));
         if (m_cancelSearchBtn) m_cancelSearchBtn->setVisible(false);
         if (m_circle) m_circle->setVisible(m_fields->busy && static_cast<int>(m_fields->results.ids.size()) <= m_fields->results.page * NameResults::pageSize);
         showStop();
     }
     void display(bool preserveScroll = false) {
         if (m_fields->exited || !m_searchObject) return;
-        auto& results = m_fields->results; results.clamp();
+        auto& results = m_fields->results; if(!m_fields->busy)results.clamp();
         bool restore = preserveScroll && m_fields->renderedCount > 0 && m_fields->renderedPage == results.page;
         float oldY = 0.f, oldHeight = 0.f;
         if (restore && m_list && m_list->m_listView && m_list->m_listView->m_tableView) {
@@ -130,8 +163,8 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
     }
     void startScan(bool reset) {
         cancelScan();
-        if (reset) { m_fields->results = {}; m_fields->levels.clear(); m_fields->nextRawPage = 0; }
-        if (!m_fields->results.needsMore()) { display(); return; }
+        if (reset) { m_fields->results = {}; m_fields->results.order=m_fields->recent && m_fields->sortMode==0?1:m_fields->sortMode; m_fields->levels.clear(); m_fields->nextRawPage = 0; m_fields->lastRawPage.clear(); }
+        if (!reset && !m_fields->results.needsMore()) { display(); return; }
         m_fields->remaining = 50; m_fields->busy = true;
         if (m_circle) m_circle->setVisible(true);
         if (reset || m_fields->renderedPage != m_fields->results.page) display();
@@ -141,6 +174,7 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
     void fetchNext(float) {
         if (!filtered() || !m_fields->busy || m_fields->exited || !m_fields->source) return;
         Ref<GJSearchObject> request = m_fields->source->getPageObject(m_fields->nextRawPage);
+        if(m_fields->recent && !m_fields->query.empty() && m_fields->query.find_first_not_of("0123456789")!=std::string::npos) {request->m_searchType=SearchType::Search;request->m_searchQuery=m_fields->query;}
         setSearch(request.data());
         m_fields->requestKey = request->getKey();
         m_fields->keys.push_back(m_fields->requestKey);
@@ -167,6 +201,22 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
             LevelBrowserLayer::loadPage(object);
         }
     }
+    void onSort(CCObject*) {
+        Ref<RecentNameBrowser> self=this;
+        auto popup=LikeSortPopup::create([self](int mode){
+            if(self->m_fields->exited)return;
+            self->cancelScan();self->m_fields->sortMode=mode;
+            Mod::get()->setSavedValue(self->m_fields->recent?"sort-recent":"sort-search",mode);
+            if(self->filtered()) {
+                if(!self->m_fields->levels.empty()) {self->m_fields->results.order=self->m_fields->recent&&mode==0?1:mode;self->m_fields->results.sort();self->m_fields->results.page=0;self->display();}
+                self->startScan(true);
+            } else {
+                if(self->m_pageBtn)self->m_pageBtn->setEnabled(true);
+                self->LevelBrowserLayer::loadPage(self->m_fields->source->getPageObject(0));
+            }
+        });
+        if(popup)popup->show();
+    }
     void onNameFilter(CCObject*) {
         Ref<RecentNameBrowser> self = this;
         auto popup = NameFilterPopup::create(m_fields->query, [self](std::string query) { self->applyFilter(std::move(query)); });
@@ -174,21 +224,27 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
     }
     void onStop(CCObject*) { cancelScan(); display(true); }
     bool init(GJSearchObject* object) {
-        m_fields->recent = recentLevels(object);
-        if (m_fields->recent) {
-            m_fields->source = object->getPageObject(0);
-            m_fields->query = Mod::get()->getSavedValue<std::string>("last-filter", "");
+        m_fields->enabled=supportedLevels(object);m_fields->recent = recentLevels(object);
+        if(m_fields->enabled) {
+            m_fields->source=object->getPageObject(0);
+            m_fields->sortMode=std::clamp(Mod::get()->getSavedValue<int>(m_fields->recent?"sort-recent":"sort-search",m_fields->recent?1:0),0,3);
+            if(m_fields->recent)m_fields->query=Mod::get()->getSavedValue<std::string>("last-filter", "");
         }
         if (!LevelBrowserLayer::init(object)) return false;
-        if (!m_fields->recent) return true;
+        if (!m_fields->enabled) return true;
         auto menu = CCMenu::create(); menu->setPosition({0, 0}); menu->setID("filter-menu"_spr); addChild(menu, 30);
         auto win = CCDirector::get()->getWinSize();
-        auto sprite = ButtonSprite::create("Name filter"); sprite->setScale(.5f);
-        auto button = CCMenuItemSpriteExtra::create(sprite, this, menu_selector(RecentNameBrowser::onNameFilter));
-        button->setPosition({win.width / 2.f - 26.f, 18.f}); menu->addChild(button);
+        if(m_fields->recent){
+            auto sprite=ButtonSprite::create("Name filter");sprite->setScale(.5f);
+            auto button=CCMenuItemSpriteExtra::create(sprite,this,menu_selector(RecentNameBrowser::onNameFilter));
+            button->setPosition({win.width/2.f-65.f,18.f});menu->addChild(button);
+        }
+        auto sortSprite=ButtonSprite::create("Sort");sortSprite->setScale(.5f);
+        auto sortButton=CCMenuItemSpriteExtra::create(sortSprite,this,menu_selector(RecentNameBrowser::onSort));
+        sortButton->setPosition({win.width/2.f+(m_fields->recent?46.f:0.f),18.f});menu->addChild(sortButton);
         auto stopSprite = ButtonSprite::create("Stop", "goldFont.fnt", "GJ_button_06.png", .7f); stopSprite->setScale(.5f);
         auto stop = CCMenuItemSpriteExtra::create(stopSprite, this, menu_selector(RecentNameBrowser::onStop));
-        stop->setPosition({win.width / 2.f + 76.f, 18.f}); menu->addChild(stop);
+        stop->setPosition({win.width / 2.f + (m_fields->recent?116.f:80.f), 18.f}); menu->addChild(stop);
         m_fields->stop = stop; showStop();
         return true;
     }
@@ -196,12 +252,14 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
     void onExit() { m_fields->exited = true; cancelScan(); LevelBrowserLayer::onExit(); }
     void onNextPage(CCObject* sender) {
         if (!filtered()) { LevelBrowserLayer::onNextPage(sender); return; }
-        if (m_fields->busy) return;
+        if(m_fields->busy) {
+            if(static_cast<int>(m_fields->results.ids.size())>(m_fields->results.page+1)*NameResults::pageSize){m_fields->results.next();display();}
+            return;
+        }
         m_fields->results.next(); startScan(false);
     }
     void onPrevPage(CCObject* sender) {
         if (!filtered()) { LevelBrowserLayer::onPrevPage(sender); return; }
-        if (m_fields->busy) return;
         m_fields->results.previous(); display();
     }
     void onRefresh(CCObject* sender) {
@@ -211,7 +269,7 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         m_fields->keys.clear(); startScan(true);
     }
     void loadPage(GJSearchObject* object) {
-        if (!filtered() || !recentLevels(object)) { LevelBrowserLayer::loadPage(object); return; }
+        if (!filtered() || !supportedLevels(object)) { LevelBrowserLayer::loadPage(object); return; }
         m_fields->source = object->getPageObject(0);
         setSearch(object); startScan(true);
     }
@@ -222,29 +280,32 @@ class $modify(RecentNameBrowser, LevelBrowserLayer) {
         if (!filtered()) { LevelBrowserLayer::loadLevelsFinished(levels, key, type); return; }
         if (m_fields->exited || !m_fields->busy || !key || m_fields->requestKey != key) return;
         auto query = fold(m_fields->query);
-        auto previousCount = m_fields->results.ids.size();
+        bool changed=false;std::string fingerprint;
         if (levels) for (auto level : CCArrayExt<GJGameLevel*>(levels)) {
-            if (fold(level->m_levelName).find(query) == std::string::npos) continue;
-            int id = level->m_levelID.value();
-            if (m_fields->results.add(id)) m_fields->levels.emplace(id, level);
+            int id=level->m_levelID.value();fingerprint+=std::to_string(id)+",";
+            if(m_fields->recent && !query.empty() && fold(level->m_levelName).find(query)==std::string::npos)continue;
+            changed=m_fields->results.add(id,level->m_likes)||changed;
+            m_fields->levels[id]=level;
         }
         unsigned rawCount = levels ? levels->count() : 0;
         ++m_fields->nextRawPage; --m_fields->remaining;
-        m_fields->results.more = rawCount >= 10;
-        if (m_fields->results.ids.size() != previousCount) display(true);
-        if (m_fields->results.needsMore() && m_fields->remaining > 0) {
+        m_fields->results.more = rawCount > 0 && (fingerprint.empty() || fingerprint!=m_fields->lastRawPage);
+        m_fields->lastRawPage=std::move(fingerprint);
+        if (changed) display(true);
+        if (m_fields->results.more && m_fields->remaining > 0) {
             status(); scheduleOnce(schedule_selector(RecentNameBrowser::fetchNext), 0.f);
         } else {
-            bool partial = m_fields->results.needsMore();
+            bool partial = m_fields->results.more;
             cancelScan();
-            if (m_fields->results.ids.size() != previousCount) status(); else display(true);
-            if (partial) Notification::create("Next continues checking older Recent levels.", NotificationIcon::Info)->show();
+            if (changed) status(); else display(true);
+            if (partial) Notification::create("Showing current matches. Next loads more.", NotificationIcon::Info)->show();
         }
     }
     void loadLevelsFailed(char const* key, int type) {
         if (!filtered()) { LevelBrowserLayer::loadLevelsFailed(key, type); return; }
         if (!m_fields->busy || !key || m_fields->requestKey != key) return;
+        if(noResultsResponse)m_fields->results.more=false;
         cancelScan(); display(true);
-        Notification::create("Could not load older levels. Next retries.", NotificationIcon::Error)->show();
+        if(!noResultsResponse)Notification::create("Could not load more levels. Next retries.", NotificationIcon::Error)->show();
     }
 };

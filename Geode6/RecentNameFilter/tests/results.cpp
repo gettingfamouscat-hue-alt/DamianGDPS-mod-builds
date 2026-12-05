@@ -19,4 +19,13 @@ int main() {
     NameResults empty; empty.next(); empty.clamp(); assert(empty.page == 0);
     NameResults full; for (int id = 1; id <= 10; ++id) full.add(id);
     full.next(); full.clamp(); assert(full.page == 0); // Keep existing results when an older batch has no matches.
+    NameResults likes; likes.order=2;
+    likes.add(10,-20);likes.add(30,100);likes.add(20,-100);likes.add(40,100);
+    assert((likes.ids==std::vector<int>{40,30,10,20}));
+    likes.order=3;likes.sort();
+    assert((likes.ids==std::vector<int>{20,10,40,30}));
+    assert(likes.add(10,-200));assert(likes.ids.front()==10&&likes.ids.size()==4);
+    likes.order=1;likes.sort();assert((likes.ids==std::vector<int>{40,30,20,10}));
+    NameResults server;server.order=0;server.add(20);server.add(50);server.add(10);
+    assert((server.ids==std::vector<int>{20,50,10}));
 }
