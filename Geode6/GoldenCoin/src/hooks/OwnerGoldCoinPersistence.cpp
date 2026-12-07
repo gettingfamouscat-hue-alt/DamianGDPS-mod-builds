@@ -12,6 +12,7 @@
 #include "../utils/CoinContext.hpp"
 #include "../utils/GoldCoinProgress.hpp"
 #include "../utils/OfficialCoinData.hpp"
+#include "../utils/RewardServer.hpp"
 
 using namespace geode::prelude;
 
@@ -314,7 +315,7 @@ class $modify(OwnerGoldCoinPlayLayer, PlayLayer) {
         int accountID = static_cast<int>(account->m_accountID);
         std::string credential = account->m_GJP2;
         std::string url = GoldenCoin::serverBaseUrl() + "/goldcoin/claim.php";
-        if (accountID <= 0 || credential.empty()) return;
+        if (accountID <= 0 || credential.empty() || !GoldenCoin::isRewardServer(url)) return;
         std::thread([levelID, accountID, credential, url, collected] {
             for (int slot : collected) {
                 auto request = web::WebRequest();
@@ -328,8 +329,9 @@ class $modify(OwnerGoldCoinPlayLayer, PlayLayer) {
                 auto body = parsed.unwrap();
                 if (!body["ok"].asBool().unwrapOr(false)) continue;
                 int total = body["coins"].asInt().unwrapOr(-1);
-                Loader::get()->queueInMainThread([accountID, total] {
-                    if (GoldenCoin::accountID() == accountID && total >= 0)
+                Loader::get()->queueInMainThread([accountID, total, url] {
+                    if (GoldenCoin::isOnGdps() && GoldenCoin::accountID() == accountID
+                        && GoldenCoin::serverBaseUrl() + "/goldcoin/claim.php" == url && total >= 0)
                         GameStatsManager::get()->setStatIfHigher("8", total);
                 });
             }
