@@ -7,9 +7,9 @@
   },
   "id": "damian.goldencoin",
   "name": "Golden Coin",
-  "version": "v1.1.0",
+  "version": "v1.2.0",
   "developer": "damian",
-  "description": "Golden coin editor tab for official GD; owner-only coins, effects and progress indicators on Damian GDPS.",
+  "description": "Special objects tab with golden coins, silver coin visuals, original slabs and retired objects. Works on official GD and every GDPS.",
   "dependencies": {
     "alphalaneous.editortab_api": ">=v3.0.0-beta.5",
     "geode.node-ids": ">=v1.24.0",
@@ -28,6 +28,12 @@
     "custom-gdps-mode": {
       "name": "Patched GDPS client",
       "description": "Use GDPS features when a patched client has no registered Server API server.",
+      "type": "bool",
+      "default": false
+    },
+    "silver-user-coins": {
+      "name": "Always show silver user coins",
+      "description": "Show user coin objects as silver even on unrated levels. Changes local artwork only, not verification or rewards.",
       "type": "bool",
       "default": true
     }

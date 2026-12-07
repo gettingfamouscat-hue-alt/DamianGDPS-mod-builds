@@ -40,8 +40,8 @@ inline std::string officialCoinData(std::string_view data) {
                 first = false;
                 if (key == "107") animationSpeed = true;
             }
-            output += ",121,1,36,1";
             if (!animationSpeed) output += ",107,1";
+            output += ",121,1,36,1";
         } else output.append(object);
         if (end < data.size()) output += ';';
         start = end + 1;

@@ -47,8 +47,7 @@ void setCosmeticCoin(GameObject* object) {
 bool ownerCoinEditor(GJBaseGameLayer* layer) {
     auto* editor = typeinfo_cast<LevelEditorLayer*>(layer);
     return editor && editor->m_level && (officialCosmeticLayer(editor)
-        || (GoldenCoin::isOnGdps() && GoldenCoin::accountID() == 1
-            && static_cast<int>(editor->m_level->m_originalLevel) == 0));
+        || (GoldenCoin::isOnGdps() && customLevel(editor->m_level)));
 }
 bool containsCoin(std::string const& levelString) {
     auto text = std::string(levelString.c_str());
@@ -73,6 +72,23 @@ bool containsCoin(std::string const& levelString) {
 class $modify(OwnerGoldCoinSprite, CCSprite) {
     void setDisplayFrame(CCSpriteFrame* frame) {
         auto* object = typeinfo_cast<GameObject*>(this);
+        // Local artwork only: the server still decides verification and rewards.
+        if (frame && object && object->m_objectID == 1329
+            && !object->getUserObject("owner-gold-object"_spr)
+            && Mod::get()->getSettingValue<bool>("silver-user-coins")) {
+            for (int i = 1; i <= 4; ++i) {
+                for (auto prefix : {"secretCoin_b_01_00", "secretCoin_2_b_01_00"}) {
+                    auto* bronze = CCSpriteFrameCache::get()->spriteFrameByName(
+                        fmt::format("{}{}.png", prefix, i).c_str());
+                    if (bronze && frame->getTexture() == bronze->getTexture()
+                        && frame->getRect().equals(bronze->getRect())) {
+                        if (auto* silver = CCSpriteFrameCache::get()->spriteFrameByName(
+                            fmt::format("secretCoin_2_01_00{}.png", i).c_str())) frame = silver;
+                        break;
+                    }
+                }
+            }
+        }
         if (frame && object && (GoldenCoin::isOnGdps() || object->getUserObject("owner-gold-cosmetic"_spr))
             && (object->m_objectID == 142 || object->getUserObject("owner-gold-object"_spr))) {
             for (int i = 1; i <= 4; ++i) {
@@ -206,8 +222,7 @@ class $modify(OwnerGoldCoinLevelEditor, LevelEditorLayer) {
         return object;
     }
     bool init(GJGameLevel* level, bool noUI) {
-        bool owner = level && GoldenCoin::isOnGdps() && GoldenCoin::accountID() == 1
-            && static_cast<int>(level->m_originalLevel) == 0;
+        bool owner = GoldenCoin::isOnGdps() && customLevel(level);
         bool cosmetic = !GoldenCoin::isOnGdps() && customLevel(level) && containsCoin(level->m_levelString);
         OfficialCoinLoadScope scope(cosmetic, this);
         auto originalType = level ? level->m_levelType : static_cast<GJLevelType>(0);

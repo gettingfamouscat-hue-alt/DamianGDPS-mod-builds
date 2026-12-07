@@ -82,12 +82,6 @@ class $modify(OwnerGoldCoinEditor, EditorUI) {
         bool specialCaptured = false;
     };
 
-    bool canUseCoinTab() const {
-        // Official GD gets only the native object palette. The custom GDPS
-        // palette remains restricted to its owner account.
-        return !GoldenCoin::isOnGdps() || GoldenCoin::accountID() == 1;
-    }
-
     bool selectedOwnerCoin() const {
         return GoldenCoin::isOnGdps() && GoldenCoin::accountID() == 1
             && m_selectedObject && m_selectedObject->m_objectID == 142;
@@ -100,7 +94,7 @@ class $modify(OwnerGoldCoinEditor, EditorUI) {
     }
 
     void editObject(CCObject* sender) {
-        if (!selectedOwnerCoin()) {
+        if (!m_selectedObject || m_selectedObject->m_objectID != 142) {
             EditorUI::editObject(sender);
             return;
         }
@@ -109,6 +103,10 @@ class $modify(OwnerGoldCoinEditor, EditorUI) {
 
     void updateButtons() {
         EditorUI::updateButtons();
+        if (m_selectedObject && m_selectedObject->m_objectID == 142 && m_editObjectBtn) {
+            m_editObjectBtn->setVisible(true);
+            m_editObjectBtn->setEnabled(true);
+        }
         if (!m_editSpecialBtn) return;
         if (!m_fields->specialCaptured) {
             m_fields->originalSpecialTarget = m_editSpecialBtn->m_pListener;
@@ -131,13 +129,23 @@ class $modify(OwnerGoldCoinEditor, EditorUI) {
 
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
-        if (!canUseCoinTab()) return true;
 
         if (auto* mode = alpha::editor_tabs::getMode(alpha::editor_tabs::Build)) {
                 auto* items = CCArray::create();
-                if (canUseCoinTab()) {
-                    if (auto* button = this->getCreateBtn(142, 4)) items->addObject(button);
-                }
+                // Native IDs: coins, slabs, retired blocks, slopes and decorations.
+                constexpr int objects[] = {
+                    142, 1329,
+                    40, 369, 370, 195, 196, 1903, 1904, 1905, 1910, 1911,
+                    160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 193, 737,
+                    247, 248, 249, 250, 251, 252, 253, 254,
+                    289, 291, 709, 710, 711, 712, 726, 727, 728, 729,
+                    321, 323, 331, 333, 343, 345, 353, 355,
+                    9, 61, 243, 244, 366, 367, 368, 191, 198, 199, 393,
+                    363, 364, 365, 446, 447, 667, 989, 991, 720,
+                    725, 461, 462, 463, 464, 465, 466, 88, 89, 98, 397, 398, 399
+                };
+                for (int id : objects)
+                    if (auto* button = getCreateBtn(id, 4)) items->addObject(button);
                 auto* coin = CCSprite::createWithSpriteFrameName("secretCoin_01_001.png");
                 if (coin) coin->setScale(.75f);
                 mode->createTab("owner-gold-coin"_spr,
