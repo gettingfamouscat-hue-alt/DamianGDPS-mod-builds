@@ -72,6 +72,15 @@ bool containsCoin(std::string const& levelString) {
 }
 
 class $modify(OwnerGoldCoinSprite, CCSprite) {
+    void setColor(ccColor3B const& color) {
+        bool silver = getUserObject("special-silver-art") != nullptr;
+        for (CCNode* node = this; node && !silver; node = node->getParent())
+            if (auto* object = typeinfo_cast<GameObject*>(node)) {
+                silver = SilverCoin::special(object);
+                break;
+            }
+        CCSprite::setColor(silver ? ccWHITE : color);
+    }
     void setDisplayFrame(CCSpriteFrame* frame) {
         auto* object = typeinfo_cast<GameObject*>(this);
         // Only the explicit silver variant; ordinary user coins stay native.

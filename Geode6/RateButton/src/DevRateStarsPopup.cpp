@@ -21,7 +21,8 @@ bool DevRateStarsPopup::init(int levelId) {
     float offset = elder ? 0.f : 46.f;
     if (!Popup::init(400.f, height)) return false;
     m_levelId = levelId;
-    setTitle(elder ? "Dev: Set Stars" : "Advisor: Suggest Stars", "bigFont.fnt", elder ? 1.f : .8f);
+    bool ownerTitle = elder || SessionManager::canManageRoles();
+    setTitle(ownerTitle ? "Dev: Set Stars" : "Advisor: Suggest Stars", "bigFont.fnt", ownerTitle ? 1.f : .8f);
     setID("dev-rate-stars-popup"_spr);
     m_closeBtn->setVisible(false);
 

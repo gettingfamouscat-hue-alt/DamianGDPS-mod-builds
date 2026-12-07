@@ -28,6 +28,7 @@ inline void applyArtwork(cocos2d::CCNode* node) {
         if (silver != original) {
             sprite->setUserObject("special-silver-art", cocos2d::CCBool::create(true));
             sprite->setDisplayFrame(silver);
+            sprite->setColor(cocos2d::ccWHITE);
         }
     }
     if (auto* children = node->getChildren())
@@ -50,6 +51,8 @@ inline void apply(GameObject* object) {
     if (auto* effect = geode::cast::typeinfo_cast<EffectGameObject*>(coin)) effect->m_itemID = value;
     coin->setUserObject("special-silver-marker", cocos2d::CCInteger::create(value));
     coin->m_isNoTouch = !GoldenCoin::isOnGdps() || value != rewarding;
+    coin->setObjectColor(cocos2d::ccWHITE);
+    coin->setChildColor(cocos2d::ccWHITE);
     if (auto* frame = cocos2d::CCSpriteFrameCache::get()->spriteFrameByName("secretCoin_2_01_001.png"))
         coin->setDisplayFrame(frame);
     applyArtwork(coin);

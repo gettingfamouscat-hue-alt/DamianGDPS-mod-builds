@@ -98,6 +98,18 @@ class $modify(SilverEditorLayer, LevelEditorLayer) {
 };
 
 class $modify(SilverObjectLoad, GameObject) {
+    void setObjectColor(ccColor3B const& color) {
+        GameObject::setObjectColor(SilverCoin::special(this) ? ccWHITE : color);
+    }
+    void setChildColor(ccColor3B const& color) {
+        GameObject::setChildColor(SilverCoin::special(this) ? ccWHITE : color);
+    }
+    void updateMainColor(ccColor3B const& color) {
+        GameObject::updateMainColor(SilverCoin::special(this) ? ccWHITE : color);
+    }
+    void updateSecondaryColor(ccColor3B const& color) {
+        GameObject::updateSecondaryColor(SilverCoin::special(this) ? ccWHITE : color);
+    }
     static GameObject* objectFromVector(std::vector<std::string>& values,
         std::vector<void*>& present, GJBaseGameLayer* layer, bool lowDetail) {
         int marker = values.size() > 80 && (values[80] == "9908" || values[80] == "9909")
