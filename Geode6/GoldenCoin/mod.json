@@ -15,7 +15,7 @@
     "geode.node-ids": ">=v1.24.0",
     "km7dev.server_api": {
       "version": ">=v5.0.0-beta.1",
-      "required": true
+      "required": false
     }
   },
   "settings": {
