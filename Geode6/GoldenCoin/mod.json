@@ -7,7 +7,7 @@
   },
   "id": "damian.goldencoin",
   "name": "Golden Coin",
-  "version": "v1.2.0",
+  "version": "v1.2.1",
   "developer": "damian",
   "description": "Special objects tab with golden coins, silver coin visuals, original slabs and retired objects. Works on official GD and every GDPS.",
   "dependencies": {
@@ -30,12 +30,6 @@
       "description": "Use GDPS features when a patched client has no registered Server API server.",
       "type": "bool",
       "default": false
-    },
-    "silver-user-coins": {
-      "name": "Always show silver user coins",
-      "description": "Show user coin objects as silver even on unrated levels. Changes local artwork only, not verification or rewards.",
-      "type": "bool",
-      "default": true
     }
   },
   "tags": [

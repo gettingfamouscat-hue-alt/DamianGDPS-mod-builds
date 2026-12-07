@@ -2,6 +2,8 @@
 #include <Geode/modify/EditorUI.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 #include "../utils/CoinContext.hpp"
+#include "../utils/SilverCoin.hpp"
+#include <unordered_set>
 
 using namespace geode::prelude;
 
@@ -132,10 +134,23 @@ class $modify(OwnerGoldCoinEditor, EditorUI) {
 
         if (auto* mode = alpha::editor_tabs::getMode(alpha::editor_tabs::Build)) {
                 auto* items = CCArray::create();
+                std::unordered_set<int> stock;
+                if (m_createButtonBars) {
+                    for (auto* bar : CCArrayExt<EditButtonBar*>(m_createButtonBars)) {
+                        if (!bar || !bar->m_buttonArray) continue;
+                        for (auto* node : CCArrayExt<CCObject*>(bar->m_buttonArray))
+                            if (auto* button = typeinfo_cast<CreateMenuItem*>(node))
+                                stock.insert(button->m_objectID);
+                    }
+                }
+                if (auto* silver = getCreateBtn(1329, 4)) {
+                    silver->setUserObject("special-silver-button"_spr, CCBool::create(true));
+                    items->addObject(silver);
+                }
                 // Native IDs: coins, slabs, retired blocks, slopes and decorations.
                 constexpr int objects[] = {
-                    142, 1329,
-                    40, 369, 370, 195, 196, 1903, 1904, 1905, 1910, 1911,
+                    142,
+                    40, 369, 370, 195, 196,
                     160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 193, 737,
                     247, 248, 249, 250, 251, 252, 253, 254,
                     289, 291, 709, 710, 711, 712, 726, 727, 728, 729,
@@ -145,7 +160,8 @@ class $modify(OwnerGoldCoinEditor, EditorUI) {
                     725, 461, 462, 463, 464, 465, 466, 88, 89, 98, 397, 398, 399
                 };
                 for (int id : objects)
-                    if (auto* button = getCreateBtn(id, 4)) items->addObject(button);
+                    if (id == 142 || !stock.contains(id))
+                        if (auto* button = getCreateBtn(id, 4)) items->addObject(button);
                 auto* coin = CCSprite::createWithSpriteFrameName("secretCoin_01_001.png");
                 if (coin) coin->setScale(.75f);
                 mode->createTab("owner-gold-coin"_spr,

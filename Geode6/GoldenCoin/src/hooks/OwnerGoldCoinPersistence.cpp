@@ -13,6 +13,7 @@
 #include "../utils/GoldCoinProgress.hpp"
 #include "../utils/OfficialCoinData.hpp"
 #include "../utils/RewardServer.hpp"
+#include "../utils/SilverCoin.hpp"
 
 using namespace geode::prelude;
 
@@ -73,10 +74,8 @@ bool containsCoin(std::string const& levelString) {
 class $modify(OwnerGoldCoinSprite, CCSprite) {
     void setDisplayFrame(CCSpriteFrame* frame) {
         auto* object = typeinfo_cast<GameObject*>(this);
-        // Local artwork only: the server still decides verification and rewards.
-        if (frame && object && object->m_objectID == 1329
-            && !object->getUserObject("owner-gold-object"_spr)
-            && Mod::get()->getSettingValue<bool>("silver-user-coins")) {
+        // Only the explicit silver variant; ordinary user coins stay native.
+        if (frame && SilverCoin::special(object)) {
             for (int i = 1; i <= 4; ++i) {
                 for (auto prefix : {"secretCoin_b_01_00", "secretCoin_2_b_01_00"}) {
                     auto* bronze = CCSpriteFrameCache::get()->spriteFrameByName(
