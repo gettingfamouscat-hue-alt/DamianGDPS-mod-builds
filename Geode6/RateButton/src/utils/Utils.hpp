@@ -205,5 +205,6 @@ return false;
     }
 
     bool isOnGdps();
+    bool isStaffServer();
     std::string serverBaseUrl();
 }

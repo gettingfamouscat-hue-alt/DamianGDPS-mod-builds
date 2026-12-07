@@ -19,7 +19,7 @@ namespace {
         auto* am = GJAccountManager::sharedState();
         int account = am ? static_cast<int>(am->m_accountID) : 0;
         std::string credential = am ? std::string(am->m_GJP2) : "";
-        std::string server = Utils::isOnGdps() ? Utils::serverBaseUrl() : "";
+        std::string server = Utils::isStaffServer() ? Utils::serverBaseUrl() : "";
         if (account != currentAccount || credential != currentCredential || server != currentServer) {
             ++generation;
             currentAccount = account;
@@ -28,6 +28,7 @@ namespace {
             SessionManager::ModAccessLevel = 0;
             manageRoles = pending = setDemon = false;
             verified = attempted = {};
+            log::info("Staff context: account={}, server={}, credentialPresent={}", account, server, !credential.empty());
         }
         // Cached flags control visibility only. Keep them during transient network
         // failures so the UI does not flicker. Every mutation is authenticated
@@ -84,6 +85,7 @@ void SessionManager::refresh(bool force) {
             if (epoch != generation) return;
             pending = false;
             if (!response.ok()) {
+                log::warn("Staff permissions request returned HTTP {}", response.code());
                 if (response.code() == 401 || response.code() == 403) {
                     ModAccessLevel = 0; manageRoles = setDemon = false;
                 }
@@ -99,6 +101,7 @@ void SessionManager::refresh(bool force) {
             ModAccessLevel = rate ? 2 : (send ? 1 : 0);
             setDemon = body["canSetDemon"].asBool().unwrapOr(false);
             manageRoles = body["canManageRoles"].asBool().unwrapOr(false);
+            log::info("Staff permissions loaded: account={}, canRate={}, canSuggest={}, owner={}", account, rate, send, manageRoles);
             verified = Clock::now();
         });
     }).detach();

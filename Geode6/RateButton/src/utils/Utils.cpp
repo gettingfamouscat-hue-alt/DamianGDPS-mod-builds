@@ -17,6 +17,9 @@ std::string Utils::serverBaseUrl() {
         url = Mod::get()->getSettingValue<std::string>("server-url");
     while (!url.empty() && url.back() == '/') url.pop_back();
     if (url.ends_with("/database")) url.resize(url.size() - 9);
+    // The local vhost and the loopback /gdps path serve the same database.
+    // Use the latter for native HTTP clients that cannot resolve .local names.
+    if (url == "http://gdps.local") url = "http://127.0.0.1/gdps";
     return url;
 }
 
@@ -38,4 +41,19 @@ bool Utils::isOnGdps() {
     // Patched Mac clients need not register with Server API. Never read an
     // unverified platform-specific memory offset to detect a private server.
     return Mod::get()->getSettingValue<bool>("custom-gdps-mode");
+}
+
+bool Utils::isStaffServer() {
+    auto url = serverBaseUrl();
+    auto scheme = url.find("://");
+    if (scheme == std::string::npos) return false;
+    auto authority = url.substr(scheme + 3);
+    authority.resize(authority.find_first_of("/?#") == std::string::npos
+        ? authority.size() : authority.find_first_of("/?#"));
+    if (authority.find('@') != std::string::npos) return false;
+    auto host = authority.substr(0, authority.find(':'));
+    std::transform(host.begin(), host.end(), host.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return host == "gdps.local" || host == "204.168.203.27" || host == "localhost"
+        || host == "127.0.0.1" || host == "192.168.0.143";
 }

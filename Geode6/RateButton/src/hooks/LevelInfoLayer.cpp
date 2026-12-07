@@ -150,13 +150,15 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
         }
         reserveBottomRow(admin);
         if (auto* old = menu->getChildByID("admin-set-demon-button"_spr)) old->removeFromParent();
-        auto* stars = menu->getChildByID("admin-set-stars-button"_spr);
+        auto* stars = menu->getChildByID("admin-set-featured-button"_spr);
         if (admin && !stars) {
-            auto* button = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_starBtn_001.png"), this, menu_selector(MyLevelInfoLayer::onSetStars));
-            button->setID("admin-set-stars-button"_spr);
+            auto* button = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_starBtn_001.png"), this, menu_selector(MyLevelInfoLayer::onSetFeatured));
+            button->setID("admin-set-featured-button"_spr);
             button->setScale(40.f / std::max(1.f, button->getContentSize().width));
             button->setPosition({win.width - 30.f, 30.f}); menu->addChild(button);
         } else if (!admin && stars) stars->removeFromParent();
+        else if (auto* button = typeinfo_cast<CCMenuItemSpriteExtra*>(stars))
+            button->setTarget(this, menu_selector(MyLevelInfoLayer::onSetFeatured));
 
         auto* custom = menu->getChildByID("dev-rate-button"_spr);
         if (auto* native = nativeModButton(this)) {
@@ -184,15 +186,14 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
         // Custom faces always — Very Easy / Impossible encodings are GDPS-only.
         this->applyCustomDifficultyFace();
 
-        if (!Utils::isOnGdps())
+        if (!Utils::isStaffServer())
             return true;
+
+        SessionManager::refresh(true);
+        this->schedule(schedule_selector(MyLevelInfoLayer::pollPermissions), .5f);
 
         if (m_level && PercentDisplay::frozen(static_cast<int>(m_level->m_normalPercent)))
             PercentDisplay::capExactLabels(this, this->getChildByIDRecursive("level-name"));
-
-        SessionManager::refresh(true);
-        // Staff nodes are added onEnter, after Node IDs has finished init.
-        this->schedule(schedule_selector(MyLevelInfoLayer::pollPermissions), .5f);
 
         return true;
     }
@@ -221,7 +222,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
 
     void onEnter() {
         LevelInfoLayer::onEnter();
-        if(Utils::isOnGdps()) {
+        if(Utils::isStaffServer()) {
             ensureRateButton(); updateCreatorDisplay();
             this->schedule(schedule_selector(MyLevelInfoLayer::pollPermissions),.5f);
         }
@@ -239,7 +240,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
     void levelDownloadFinished(GJGameLevel *level) {
         LevelInfoLayer::levelDownloadFinished(level);
         this->applyCustomDifficultyFace();
-        if (!Utils::isOnGdps())
+        if (!Utils::isStaffServer())
             return;
         this->ensureRateButton();
         this->updateCreatorDisplay();
@@ -249,7 +250,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
     void levelUpdateFinished(GJGameLevel *level, UpdateResponse response) {
         LevelInfoLayer::levelUpdateFinished(level, response);
         this->applyCustomDifficultyFace();
-        if (!Utils::isOnGdps())
+        if (!Utils::isStaffServer())
             return;
         this->ensureRateButton();
         this->updateCreatorDisplay();
@@ -280,10 +281,24 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
         if (m_level && SessionManager::isElderMod())
             if (auto* popup = DevRateStarsPopup::create(m_level->m_levelID)) popup->show();
     }
+    void onSetFeatured(CCObject*) {
+        if (m_level && SessionManager::isElderMod())
+            if (auto* popup = FeaturedOrderPopup::create(m_level->m_levelID)) popup->show();
+    }
+    void onRateStarsMod(CCObject* sender) {
+        if (!Utils::isStaffServer()) {
+            LevelInfoLayer::onRateStarsMod(sender);
+            return;
+        }
+        if (!SessionManager::canUseRateButton()) {
+            SessionManager::refresh(true);
+            Notification::create("Checking GDPS staff permissions...", NotificationIcon::Info)->show();
+            return;
+        }
+        onDevRateButton(sender);
+    }
     void onDevRateButton(CCObject*) {
         if (!m_level || !SessionManager::canUseRateButton()) return;
-        if (SessionManager::isElderMod()) {
-            if (auto* popup = FeaturedOrderPopup::create(m_level->m_levelID)) popup->show();
-        } else if (auto* popup = DevRateStarsPopup::create(m_level->m_levelID)) popup->show();
+        if (auto* popup = DevRateStarsPopup::create(m_level->m_levelID)) popup->show();
     }
 };

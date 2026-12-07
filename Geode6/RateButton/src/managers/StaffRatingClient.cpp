@@ -20,7 +20,7 @@ void request(int level, std::string action, Fields fields, Callback done) {
     auto* am = GJAccountManager::sharedState();
     int account = am->m_accountID;
     std::string credential = am->m_GJP2, server = Utils::serverBaseUrl();
-    if (!Utils::isOnGdps() || account <= 0 || credential.empty()) {
+    if (!Utils::isStaffServer() || account <= 0 || credential.empty()) {
         done(false, "Sign in to this GDPS first.", {}); return;
     }
     fields["accountID"] = std::to_string(account); fields["gjp2"] = credential;
@@ -34,7 +34,7 @@ void request(int level, std::string action, Fields fields, Callback done) {
         auto response = req.postSync(server + "/roles/rating.php");
         Loader::get()->queueInMainThread([account, credential, server, response = std::move(response), done = std::move(done)]() mutable {
             auto* am = GJAccountManager::sharedState();
-            if (!Utils::isOnGdps() || am->m_accountID != account || std::string(am->m_GJP2) != credential || Utils::serverBaseUrl() != server) {
+            if (!Utils::isStaffServer() || am->m_accountID != account || std::string(am->m_GJP2) != credential || Utils::serverBaseUrl() != server) {
                 done(false, "Account or server changed. Reopen this menu.", {}); return;
             }
             auto parsed = response.json();
