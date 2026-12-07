@@ -6,11 +6,15 @@
 using namespace geode::prelude;
 
 std::string Utils::serverBaseUrl() {
-    std::string url = Mod::get()->getSettingValue<std::string>("server-url");
-    if (url.empty() && Loader::get()->isModLoaded("km7dev.server_api")) {
-        std::string current = ServerAPIEvents::getCurrentServer().url;
-        if (!current.empty() && current != "NONE_REGISTERED") url = current;
+    std::string url;
+    // A saved override must not route this account's permissions to an old
+    // server after GDPS Switcher changes the active connection.
+    if (Loader::get()->isModLoaded("km7dev.server_api")) {
+        url = ServerAPIEvents::getCurrentServer().url;
+        if (url.empty() || url == "NONE_REGISTERED") url = ServerAPIEvents::getBaseUrl();
     }
+    if (url.empty() || url == "NONE_REGISTERED")
+        url = Mod::get()->getSettingValue<std::string>("server-url");
     while (!url.empty() && url.back() == '/') url.pop_back();
     if (url.ends_with("/database")) url.resize(url.size() - 9);
     return url;

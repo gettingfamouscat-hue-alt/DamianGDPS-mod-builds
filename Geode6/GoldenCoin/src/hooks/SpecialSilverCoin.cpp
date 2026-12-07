@@ -5,6 +5,7 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/SetupObjectOptionsPopup.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include "../utils/SilverCoin.hpp"
 using namespace geode::prelude;
 
@@ -26,7 +27,7 @@ class SilverRewardPopup : public Popup {
         if (owner) {
             m_reward = CCMenuItemToggler::createWithStandardSprites(this,
                 menu_selector(SilverRewardPopup::onToggle), .65f);
-            m_reward->toggle(coin->m_itemID == SilverCoin::rewarding);
+            m_reward->toggle(SilverCoin::marker(coin) == SilverCoin::rewarding);
             m_reward->setPosition({55.f, 59.f});
             m_buttonMenu->addChild(m_reward);
             auto* label = CCLabelBMFont::create("Give 1 user coin", "bigFont.fnt");
@@ -45,6 +46,7 @@ class SilverRewardPopup : public Popup {
     void onSave(CCObject*) {
         if (m_reward) m_coin->m_itemID = m_reward->isToggled()
             ? SilverCoin::rewarding : SilverCoin::decorative;
+        m_coin->setUserObject("special-silver-marker", CCInteger::create(m_coin->m_itemID));
         SilverCoin::apply(m_coin);
         onClose(nullptr);
     }
@@ -69,7 +71,8 @@ class $modify(SilverEditorUI, EditorUI) {
     }
     void onSilverSpecial(CCObject*) {
         if (!SilverCoin::special(m_selectedObject)) return;
-        if (auto* popup = SilverRewardPopup::create(static_cast<EffectGameObject*>(m_selectedObject))) popup->show();
+        if (auto* coin = typeinfo_cast<EffectGameObject*>(m_selectedObject))
+            if (auto* popup = SilverRewardPopup::create(coin)) popup->show();
     }
     void updateButtons() {
         EditorUI::updateButtons();
@@ -97,14 +100,33 @@ class $modify(SilverEditorLayer, LevelEditorLayer) {
 class $modify(SilverObjectLoad, GameObject) {
     static GameObject* objectFromVector(std::vector<std::string>& values,
         std::vector<void*>& present, GJBaseGameLayer* layer, bool lowDetail) {
+        int marker = values.size() > 80 && (values[80] == "9908" || values[80] == "9909")
+            ? (values[80] == "9909" ? SilverCoin::rewarding : SilverCoin::decorative) : 0;
+        bool nativeCoin = values.size() > 1 && values[1] == "1329";
+        bool collect = nativeCoin && marker == SilverCoin::rewarding && GoldenCoin::isOnGdps();
+        std::string noTouch;
+        if (collect && values.size() > 121) {
+            noTouch = values[121];
+            values[121] = "0";
+        }
         auto* object = GameObject::objectFromVector(values, present, layer, lowDetail);
-        if (object && object->m_objectID == 1329 && values.size() > 80
-            && (values[80] == "9908" || values[80] == "9909")) {
-            if (auto* coin = typeinfo_cast<EffectGameObject*>(object))
-                coin->m_itemID = values[80] == "9909" ? SilverCoin::rewarding : SilverCoin::decorative;
+        if (collect && values.size() > 121) values[121] = noTouch;
+        if (object && object->m_objectID == 1329 && marker) {
+            object->setUserObject("special-silver-marker", CCInteger::create(marker));
+            if (auto* coin = typeinfo_cast<EffectGameObject*>(object)) coin->m_itemID = marker;
+            log::info("Silver variant loaded: marker={}, rewardServer={}, nativeTouch={}",
+                marker, GoldenCoin::isOnGdps(), !object->m_isNoTouch);
         }
         SilverCoin::apply(object);
         return object;
+    }
+};
+
+class $modify(SilverPlayInit, PlayLayer) {
+    bool init(GJGameLevel* level, bool noObjects) {
+        if (!PlayLayer::init(level, noObjects)) return false;
+        if (m_objects) for (auto* object : CCArrayExt<GameObject*>(m_objects)) SilverCoin::apply(object);
+        return true;
     }
 };
 
@@ -122,7 +144,7 @@ class $modify(SilverEffectObject, EffectGameObject) {
         m_isNoTouch = previous;
         // Native user coins may omit Item ID. A final occurrence persists the
         // variant through saving/copying without inventing an unsupported ID.
-        data += fmt::format(",80,{}", m_itemID);
+        data += fmt::format(",80,{}", SilverCoin::marker(this));
         return data;
     }
 };
@@ -130,7 +152,7 @@ class $modify(SilverEffectObject, EffectGameObject) {
 class $modify(SilverPickupGuard, GJBaseGameLayer) {
     void pickupItem(EffectGameObject* object) {
         if (SilverCoin::special(object)
-            && (!GoldenCoin::isOnGdps() || object->m_itemID != SilverCoin::rewarding)) return;
+            && (!GoldenCoin::isOnGdps() || SilverCoin::marker(object) != SilverCoin::rewarding)) return;
         GJBaseGameLayer::pickupItem(object);
     }
 };

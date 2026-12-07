@@ -75,7 +75,17 @@ class $modify(OwnerGoldCoinSprite, CCSprite) {
     void setDisplayFrame(CCSpriteFrame* frame) {
         auto* object = typeinfo_cast<GameObject*>(this);
         // Only the explicit silver variant; ordinary user coins stay native.
-        if (frame && SilverCoin::special(object)) {
+        auto* silverOwner = object;
+        // Coin animation frames can belong to a child sprite, not the object.
+        if (!silverOwner) {
+            for (auto* parent = getParent(); parent; parent = parent->getParent()) {
+                if (auto* candidate = typeinfo_cast<GameObject*>(parent)) {
+                    silverOwner = candidate;
+                    break;
+                }
+            }
+        }
+        if (frame && (SilverCoin::special(silverOwner) || getUserObject("special-silver-art"))) {
             for (int i = 1; i <= 4; ++i) {
                 for (auto prefix : {"secretCoin_b_01_00", "secretCoin_2_b_01_00"}) {
                     auto* bronze = CCSpriteFrameCache::get()->spriteFrameByName(
