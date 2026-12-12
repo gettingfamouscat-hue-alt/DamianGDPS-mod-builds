@@ -2,7 +2,14 @@
 #include <string>
 #include <string_view>
 namespace versus::boundary {
+inline std::string trim(std::string value) {
+    auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) return {};
+    auto last = value.find_last_not_of(" \t\r\n");
+    return value.substr(first, last - first + 1);
+}
 inline std::string canonical(std::string value) {
+    value = trim(std::move(value));
     while(!value.empty()&&value.back()=='/')value.pop_back();
     if(!(value.starts_with("http://")||value.starts_with("https://"))||value.find_first_of("?#")!=std::string::npos)return {};
     auto start=value.find("://")+3;auto end=value.find('/',start);auto host=value.substr(start,end-start);
@@ -16,6 +23,8 @@ inline bool same(std::string expected,std::string actual) {
 inline std::string requestBase(std::string configured, std::string selected) {
     // Aliases identify the same server, but requests must use the address
     // currently selected in Switcher, not a previous machine's LAN address.
+    configured = trim(std::move(configured));
+    selected = trim(std::move(selected));
     if (!same(configured, selected)) return configured;
     while (!selected.empty() && selected.back() == '/') selected.pop_back();
     if (selected == "http://gdps.local" || selected == "http://localhost/gdps")

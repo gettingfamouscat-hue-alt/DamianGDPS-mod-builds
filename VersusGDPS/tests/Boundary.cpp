@@ -9,4 +9,8 @@ assert(requestBase("http://192.168.0.143/gdps", "http://gdps.local/") == "http:/
 assert(requestBase("http://192.168.0.143/gdps", "http://127.0.0.1/gdps/") == "http://127.0.0.1/gdps");
 assert(requestBase("https://204.168.203.27/gdps", "https://204.168.203.27/gdps/") == "https://204.168.203.27/gdps");
 assert(requestBase("http://192.168.0.143/gdps", "https://www.boomlings.com/database/") == "http://192.168.0.143/gdps");
+assert(same(" https://204.168.203.27/gdps  ", "https://204.168.203.27/gdps/\n"));
+assert(requestBase(" https://204.168.203.27/gdps  ", "https://204.168.203.27/gdps/\n") == "https://204.168.203.27/gdps");
+assert(!same("  ", "  "));
+assert(!same(" https://204.168.203.27/gdps ", "https://www.boomlings.com/database/"));
 }

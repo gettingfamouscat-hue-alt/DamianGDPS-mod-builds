@@ -3922,10 +3922,28 @@ void Service::fetchRankedState(RankedStateCallback callback) {
 }
 // 서버의 최신 릴리스 버전 / 패치 노트(영어, 한국어)를 받는다.
 void Service::fetchRelease(std::function<void(std::string, std::string)> callback) {
-    request("GET", "release", {}, [callback = std::move(callback)](web::WebResponse response) {
+    // Release information is public. No account token is needed, and a missing
+    // Server API selection must not masquerade as a failed version request.
+    auto req = web::WebRequest();
+    req.timeout(versus::compat::requestTimeout(10));
+    req.certVerification(true);
+    req.followRedirects(true);
+    req.header("Cache-Control", "no-cache");
+    req.header("X-Versus-Version", debug::wireVersion());
+    async::spawn(req.get(endpoint("release")), [callback = std::move(callback)](web::WebResponse response) {
         auto value = response.json();
-        callback(response.ok() && value ? stringAt(value.unwrap(), "version") : "",
-                 response.ok() ? "" : networkError(response));
+        auto version = response.ok() && value ? stringAt(value.unwrap(), "version") : "";
+        std::string detail;
+        if (version.empty()) {
+            if (response.code() <= 0) {
+                detail = std::string(response.errorMessage()).substr(0, 200);
+                if (detail.empty()) detail = "Could not connect to the configured GDPS server.";
+            } else {
+                detail = fmt::format("Version endpoint returned HTTP {}{}", response.code(),
+                    response.ok() ? " without a valid version. Check the GDPS Server URL." : ". Check the GDPS Server URL and connection.");
+            }
+        }
+        callback(std::move(version), std::move(detail));
     });
 }
 void Service::fetchPatchNotes(std::function<void(std::string, std::string, std::string)> callback) {

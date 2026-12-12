@@ -7,7 +7,7 @@
   },
   "id": "damian.versus-gdps",
   "name": "Damian GDPS Versus",
-  "version": "v0.1.3",
+  "version": "v0.1.4",
   "developer": "damian",
   "description": "GDPS-only edition of Versus. Original client by Tipp7 (MIT); GDPS backend and integration by damian.",
   "dependencies": {
@@ -34,7 +34,7 @@
     "gdps-server": {
       "type": "string",
       "name": "GDPS Server",
-      "default": "http://192.168.0.143/gdps",
+      "default": "https://204.168.203.27/gdps",
       "description": "Your GDPS server. Matchmaking and player identity remain isolated to this server."
     }
   }

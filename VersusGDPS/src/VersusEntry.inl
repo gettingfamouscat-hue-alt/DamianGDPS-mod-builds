@@ -1258,8 +1258,13 @@ class VersusEntry final : public SceneLayer {
                     return;
                 }
                 owner->m_releaseCurrent = false;
-                owner->m_update->setVisible(true);
-                owner->m_status->setString("VERSION CHECK FAILED - REOPEN TO RETRY");
+                owner->m_update->setVisible(false);
+                owner->m_status->setString("CONNECTION CHECK FAILED - REOPEN TO RETRY");
+                owner->present([detail = std::move(detail)] {
+                    FLAlertLayer::create("Versus Connection",
+                        detail.empty() ? "The server version could not be read. Check the GDPS Server URL in the mod settings." : detail,
+                        "OK")->show();
+                });
                 return;
             }
             debug::noteServer(version);
@@ -1285,7 +1290,7 @@ class VersusEntry final : public SceneLayer {
                     enabled(entry->m_public, ok);
                     enabled(entry->m_ranked, ok);
                     entry->m_status->setString(ok ? "CHOOSE YOUR MATCH" : error.c_str());
-                    if (!ok && Service::get().profile().accountId <= 0) {
+                    if (!ok && GJAccountManager::sharedState()->m_accountID <= 0) {
                         entry->m_status->setString("LOG IN TO A GD ACCOUNT TO PLAY VERSUS");
                         entry->present([] {
                             FLAlertLayer::create(
