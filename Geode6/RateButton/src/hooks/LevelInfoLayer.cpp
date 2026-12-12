@@ -77,13 +77,15 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
             if (containsFrame(child, name)) return true;
         return false;
     }
-    CCMenuItemSpriteExtra* nativeModButton(CCNode* node) {
-        if (node == m_fields->staffMenu.data()) return nullptr;
+    void hideNativeModButtons(CCNode* node) {
+        if (node == m_fields->staffMenu.data()) return;
         if (auto* button = typeinfo_cast<CCMenuItemSpriteExtra*>(node))
-            if (node->getID() == "mod-rate-button" || containsFrame(button->getNormalImage(), "GJ_starBtnMod_001.png")) return button;
+            if (node->getID() == "mod-rate-button" || containsFrame(button->getNormalImage(), "GJ_starBtnMod_001.png")) {
+                button->setVisible(false);
+                button->setEnabled(false);
+            }
         for (auto* child : CCArrayExt<CCNode*>(node->getChildren()))
-            if (auto* found = nativeModButton(child)) return found;
-        return nullptr;
+            hideNativeModButtons(child);
     }
     void reserveBottomRow(bool active) {
         if (m_fields->innerButtons.empty()) {
@@ -162,17 +164,14 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
             button->setTarget(this, menu_selector(MyLevelInfoLayer::onSetStars));
 
         auto* custom = menu->getChildByID("dev-rate-button"_spr);
-        if (auto* native = nativeModButton(this)) {
-            if (custom) custom->removeFromParent();
-            native->setVisible(SessionManager::canUseRateButton());
-            native->setEnabled(SessionManager::canUseRateButton());
-            native->setTarget(this, menu_selector(MyLevelInfoLayer::onModStarButton));
-            return;
-        }
+        // Keep one complete button in our own menu. Native/other-mod menu
+        // layouts must not scale a second star into the same hit target.
+        hideNativeModButtons(this);
         if (!SessionManager::canUseRateButton()) { if (custom) custom->removeFromParent(); return; }
         if (!custom) {
             auto* button = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_starBtnMod_001.png"), this, menu_selector(MyLevelInfoLayer::onModStarButton));
-            button->setID("dev-rate-button"_spr); button->setScale(.65f);
+            button->setID("dev-rate-button"_spr);
+            button->setScale(40.f / std::max(1.f, button->getContentSize().width));
             button->setPosition(m_fields->staffPosition); menu->addChild(button);
         }
     }
