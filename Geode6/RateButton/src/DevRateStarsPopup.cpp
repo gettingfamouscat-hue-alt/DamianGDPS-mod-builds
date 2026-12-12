@@ -17,6 +17,7 @@ using namespace geode::prelude;
 bool DevRateStarsPopup::init(int levelId) {
     if (!SessionManager::canUseRateButton()) return false;
     bool elder = SessionManager::isElderMod();
+    m_rateDirectly = elder;
     float height = elder ? 182.f : 228.f;
     float offset = elder ? 0.f : 46.f;
     if (!Popup::init(400.f, height)) return false;
@@ -36,13 +37,18 @@ bool DevRateStarsPopup::init(int levelId) {
         button->setPosition({53.f + ((n-1)%5)*55.f, offset + (n <= 5 ? 117.f : 71.f)});
         m_buttonMenu->addChild(button); m_numberButtons.push_back(button);
     }
-    // Keep the native ten-button layout. Admin demon subtypes are chosen by
-    // clicking 10; the advisor form also has the five original demon faces.
+    // Admins choose a demon subtype by clicking the preview face. Advisors
+    // get the five original demon choices beneath the ten star buttons.
     if (!elder) for (int n = 0; n < Utils::DEMON_SUBTYPE_COUNT; ++n) {
         auto* face = CCSprite::createWithSpriteFrameName(Utils::getDemonFaceFrame(n)); face->setScale(.75f);
         auto* button = CCMenuItemSpriteExtra::create(face, this, menu_selector(DevRateStarsPopup::onDemon));
         button->setTag(n); button->setPosition({53.f + n*55.f, 67.f});
         m_buttonMenu->addChild(button); m_demonButtons.push_back(button);
+        char const* labels[] = {"Easy\nDemon", "Medium\nDemon", "Hard\nDemon", "Insane\nDemon", "Extreme\nDemon"};
+        auto* caption = CCLabelBMFont::create(labels[n], "bigFont.fnt");
+        caption->setScale(.22f); caption->setAlignment(kCCTextAlignmentCenter);
+        caption->setPosition({face->getContentSize().width / 2.f, -9.f});
+        face->addChild(caption);
     }
     m_starsLabel = CCLabelBMFont::create("", "bigFont.fnt");
     m_starsLabel->setVisible(false); m_mainLayer->addChild(m_starsLabel);
@@ -322,6 +328,10 @@ void DevRateStarsPopup::onSendOnly(CCObject*) { submitRating(false); }
 
 void DevRateStarsPopup::submitRating(bool rate) {
     if (m_pending || !m_loaded || !m_chosen) return;
+    if (rate && !SessionManager::isElderMod()) {
+        FLAlertLayer::create("Permissions changed", "Reopen the rating menu to use your current GDPS role.", "OK")->show();
+        return;
+    }
     m_pending = true; m_submitButton->setEnabled(false); m_submitButton->setOpacity(127);
     auto weak = WeakRef(this);
     StaffRatingClient::request(m_levelId, rate ? "stars" : "send", {
@@ -352,7 +362,7 @@ std::string_view DevRateStarsPopup::difficultyCommandName() const {
 }
 
 void DevRateStarsPopup::onSubmit(CCObject*) {
-    submitRating(SessionManager::isElderMod());
+    submitRating(m_rateDirectly);
 }
 
 bool DevRateStarsPopup::applyCustomFaceTexture(CCSprite *face, char const *sprName) {

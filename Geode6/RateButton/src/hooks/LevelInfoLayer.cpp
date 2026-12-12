@@ -150,27 +150,28 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
         }
         reserveBottomRow(admin);
         if (auto* old = menu->getChildByID("admin-set-demon-button"_spr)) old->removeFromParent();
-        auto* stars = menu->getChildByID("admin-set-featured-button"_spr);
+        if (auto* old = menu->getChildByID("admin-set-featured-button"_spr)) old->removeFromParent();
+        auto* stars = menu->getChildByID("admin-set-stars-button"_spr);
         if (admin && !stars) {
-            auto* button = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_starBtn_001.png"), this, menu_selector(MyLevelInfoLayer::onSetFeatured));
-            button->setID("admin-set-featured-button"_spr);
+            auto* button = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_starBtn_001.png"), this, menu_selector(MyLevelInfoLayer::onSetStars));
+            button->setID("admin-set-stars-button"_spr);
             button->setScale(40.f / std::max(1.f, button->getContentSize().width));
             button->setPosition({win.width - 30.f, 30.f}); menu->addChild(button);
         } else if (!admin && stars) stars->removeFromParent();
         else if (auto* button = typeinfo_cast<CCMenuItemSpriteExtra*>(stars))
-            button->setTarget(this, menu_selector(MyLevelInfoLayer::onSetFeatured));
+            button->setTarget(this, menu_selector(MyLevelInfoLayer::onSetStars));
 
         auto* custom = menu->getChildByID("dev-rate-button"_spr);
         if (auto* native = nativeModButton(this)) {
             if (custom) custom->removeFromParent();
             native->setVisible(SessionManager::canUseRateButton());
             native->setEnabled(SessionManager::canUseRateButton());
-            native->setTarget(this, menu_selector(MyLevelInfoLayer::onDevRateButton));
+            native->setTarget(this, menu_selector(MyLevelInfoLayer::onModStarButton));
             return;
         }
         if (!SessionManager::canUseRateButton()) { if (custom) custom->removeFromParent(); return; }
         if (!custom) {
-            auto* button = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_starBtnMod_001.png"), this, menu_selector(MyLevelInfoLayer::onDevRateButton));
+            auto* button = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_starBtnMod_001.png"), this, menu_selector(MyLevelInfoLayer::onModStarButton));
             button->setID("dev-rate-button"_spr); button->setScale(.65f);
             button->setPosition(m_fields->staffPosition); menu->addChild(button);
         }
@@ -295,10 +296,23 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
             Notification::create("Checking GDPS staff permissions...", NotificationIcon::Info)->show();
             return;
         }
+        onModStarButton(sender);
+    }
+    void onRateStars(CCObject* sender) {
+        // GD 2.2091 can use this callback for the visible star as well as the
+        // moderator callback. Players keep the original request-stars dialog.
+        if (!Utils::isStaffServer() || !SessionManager::canUseRateButton()) {
+            LevelInfoLayer::onRateStars(sender);
+            return;
+        }
         onDevRateButton(sender);
     }
     void onDevRateButton(CCObject*) {
         if (!m_level || !SessionManager::canUseRateButton()) return;
         if (auto* popup = DevRateStarsPopup::create(m_level->m_levelID)) popup->show();
+    }
+    void onModStarButton(CCObject* sender) {
+        if (SessionManager::isElderMod()) onSetFeatured(sender);
+        else onDevRateButton(sender);
     }
 };
