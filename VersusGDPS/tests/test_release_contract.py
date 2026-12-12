@@ -6,5 +6,5 @@ for wire in ['v0.1.1','v0.1.2']:
     with urllib.request.urlopen(req,timeout=10) as r:
         body=json.load(r)
         assert body['version']==wire==r.headers['X-Versus-Latest'], 'Supported client would be incorrectly blocked'
-        assert body['latestPackageVersion']=='v0.1.4'
+        assert body['latestPackageVersion']=='v0.1.5'
 print('PASS: both supported client protocols pass the release gate independently of package version.')
