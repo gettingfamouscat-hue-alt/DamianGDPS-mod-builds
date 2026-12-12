@@ -118,7 +118,10 @@ final class VersusService {
             $r=['id'=>$id,'name'=>$this->profile($uid)['name']."'s Room",'host'=>$this->profile($uid),'rules'=>$this->rules($b['rules']??[]),'privateRoom'=>!empty($this->s->get('secrets',$id)['pinHash']),'hostReady'=>false,'guestReady'=>false,'started'=>false,'hostSeen'=>self::now(),'updatedAt'=>self::now(),'score'=>['host'=>0,'guest'=>0]];
         }else{
             $tag='"'.hash('sha256',json_encode($old,JSON_UNESCAPED_UNICODE)).'"';
-            if(isset($headers['if-match']) && $headers['if-match']!==$tag)self::deny('The room changed. Retry.',412);
+            // Apache may append -gzip to the response ETag. It represents the
+            // same room revision; genuinely older revisions must still fail.
+            $compressedTag=substr($tag,0,-1).'-gzip"';
+            if(isset($headers['if-match']) && $headers['if-match']!==$tag && $headers['if-match']!==$compressedTag)self::deny('The room changed. Retry.',412);
             $r=$old;
             if(!$host && isset($b['mapDraw']) && ($b['mapDraw']['id']??'')!==($old['mapDraw']['id']??''))self::deny('Only the host can roll maps.');
             if(!$host&&!$guest){

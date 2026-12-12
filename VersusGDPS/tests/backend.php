@@ -31,6 +31,17 @@ check($v->dispatch('gdps-1','GET','ranked2/classic/state',null)['profile']['cup'
 foreach(['standard','demon'] as $cup){$tiers=$v->dispatch('gdps-1','GET','ranked2/'.$cup.'/tiers',null);check(count($tiers['tiers'])===10 && $tiers['cup']===$cup,'Cup tier response missing');}
 $room=str_repeat('a',32);$b=['host'=>['uid'=>'gdps-1'],'rules'=>['mode'=>0,'attempts'=>5]];
 $r=$v->dispatch('gdps-1','PUT','rooms/'.$room,$b);check($r['host']['name']==='Host','Canonical identity lost');
+$plainTag='"'.hash('sha256',json_encode($r,JSON_UNESCAPED_UNICODE)).'"';
+$gzipTag=substr($plainTag,0,-1).'-gzip"';
+$update=$r;$update['hostEmoteAt']=1;
+$r=$v->dispatch('gdps-1','PUT','rooms/'.$room,$update,['if-match'=>$gzipTag]);
+check($r['hostEmoteAt']===1,'Compressed response revision rejected');
+denied(fn()=>$v->dispatch('gdps-1','PUT','rooms/'.$room,$update,['if-match'=>$plainTag]),412);
+denied(fn()=>$v->dispatch('gdps-1','PUT','rooms/'.$room,$update,['if-match'=>$gzipTag]),412);
+$plainTag='"'.hash('sha256',json_encode($r,JSON_UNESCAPED_UNICODE)).'"';
+$update=$r;$update['hostEmoteAt']=2;
+$r=$v->dispatch('gdps-1','PUT','rooms/'.$room,$update,['if-match'=>$plainTag]);
+check($r['hostEmoteAt']===2,'Plain response revision rejected');
 $join=$r;$join['guest']=['uid'=>'gdps-3'];denied(fn()=>$v->dispatch('gdps-2','PUT','rooms/'.$room,$join),403);
 $join['guest']=['uid'=>'gdps-2'];$r=$v->dispatch('gdps-2','PUT','rooms/'.$room,$join);
 $r['level']=['id'=>61];denied(fn()=>$v->dispatch('gdps-1','PUT','rooms/'.$room,$r),400);
@@ -181,6 +192,32 @@ denied(fn()=>$moderation->extend(1,2,100,'years'),400);
 check($s->get('restrictions','gdps-2')['until']===$year,'Invalid extension changed expiry');
 $audits=array_filter($s->all('moderation_log'),fn($r)=>($r['action']??'')==='extend');
 check(count($audits)===5,'Extension audit entries missing');
+
+// Negative adjustments subtract from the existing expiry, including calendar units.
+$savedRestriction=$s->get('restrictions','gdps-2');
+denied(fn()=>$moderation->extend(3,2,-1,'days'),403);
+denied(fn()=>VersusModeration::expiry(-1,'days',$jan),400);
+$shortened=$moderation->extend(1,2,-1,'days');
+check($shortened===$year-86400000,'Negative day adjustment did not subtract from the expiry');
+check($s->get('restrictions','gdps-2')['reason']==='Test block','Shortening lost the reason');
+check($moderation->extend(1,2,-1,'seconds')===$shortened-1000,'Negative second adjustment incorrect');
+check($moderation->extend(1,2,-1,'weeks')===$shortened-1000-7*86400000,'Negative week adjustment incorrect');
+$calendar=$savedRestriction;
+$calendar['until']=strtotime('2028-03-31 12:34:56 UTC')*1000+123;
+$s->put('restrictions','gdps-2',$calendar);
+check($moderation->extend(1,2,-1,'months')===strtotime('2028-02-29 12:34:56 UTC')*1000+123,'Subtracting a month failed to clamp the day');
+check($moderation->extend(1,2,-1,'years')===strtotime('2027-02-28 12:34:56 UTC')*1000+123,'Subtracting a year from leap day failed');
+denied(fn()=>$moderation->extend(1,2,-101,'years'),400);
+denied(fn()=>$moderation->extend(1,2,-3155760001,'seconds'),400);
+$shortAudits=array_filter($s->all('moderation_log'),fn($r)=>($r['action']??'')==='shorten');
+check(count($shortAudits)===5,'Shortening audit entries missing');
+$calendar['until']=VersusService::now()+60000;
+$s->put('restrictions','gdps-2',$calendar);
+check($moderation->extend(1,2,-1,'days')===0,'Removing more than the remaining time did not lift the block');
+check($s->get('restrictions','gdps-2')['until']===0,'Lifted expiry was not stored');
+check($v->dispatch('gdps-2','GET','membership',null)['active']===false,'Shortened-to-zero block still prevents access');
+denied(fn()=>$moderation->extend(1,2,-1,'days'),409);
+$s->put('restrictions','gdps-2',$savedRestriction);
 
 denied(fn()=>$v->identity(2,[]),403);
 denied(fn()=>$v->dispatch('gdps-2','GET','membership',null),403);
