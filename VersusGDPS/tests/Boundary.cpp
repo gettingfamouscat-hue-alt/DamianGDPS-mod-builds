@@ -13,4 +13,7 @@ assert(same(" https://204.168.203.27/gdps  ", "https://204.168.203.27/gdps/\n"))
 assert(requestBase(" https://204.168.203.27/gdps  ", "https://204.168.203.27/gdps/\n") == "https://204.168.203.27/gdps");
 assert(!same("  ", "  "));
 assert(!same(" https://204.168.203.27/gdps ", "https://www.boomlings.com/database/"));
+assert(same("http://192.168.0.143/gdps", "https://204.168.203.27/gdps"));
+assert(requestBase("http://192.168.0.143/gdps", "https://204.168.203.27/gdps") == "https://204.168.203.27/gdps");
+assert(!same("https://204.168.203.27/gdps", "https://another.example/gdps"));
 }
