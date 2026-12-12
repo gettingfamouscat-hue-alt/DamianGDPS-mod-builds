@@ -320,7 +320,11 @@ std::string configuredApiKey() { return "gdps"; }
 std::string gdpsBase() {
     auto base=Mod::get()->getSettingValue<std::string>("gdps-server");
     while (!base.empty() && base.back()=='/') base.pop_back();
+#ifdef GEODE_IS_MACOS
+    return boundary::requestBase(base, ServerAPIEvents::getCurrentServer().url, false);
+#else
     return boundary::requestBase(base, ServerAPIEvents::getCurrentServer().url);
+#endif
 }
 bool gdpsSelected() {
     return boundary::same(gdpsBase(),ServerAPIEvents::getCurrentServer().url);

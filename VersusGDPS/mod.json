@@ -7,7 +7,7 @@
   },
   "id": "damian.versus-gdps",
   "name": "Damian GDPS Versus",
-  "version": "v0.1.4",
+  "version": "v0.1.5",
   "developer": "damian",
   "description": "GDPS-only edition of Versus. Original client by Tipp7 (MIT); GDPS backend and integration by damian.",
   "dependencies": {

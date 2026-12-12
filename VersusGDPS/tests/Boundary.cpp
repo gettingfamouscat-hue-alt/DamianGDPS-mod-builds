@@ -16,4 +16,10 @@ assert(!same(" https://204.168.203.27/gdps ", "https://www.boomlings.com/databas
 assert(same("http://192.168.0.143/gdps", "https://204.168.203.27/gdps"));
 assert(requestBase("http://192.168.0.143/gdps", "https://204.168.203.27/gdps") == "https://204.168.203.27/gdps");
 assert(!same("https://204.168.203.27/gdps", "https://another.example/gdps"));
+for (auto alias : {"http://gdps.local", "http://localhost/gdps", "http://127.0.0.1/gdps", "http://192.168.0.143/gdps"}) {
+    assert(requestBase("https://204.168.203.27/gdps/", alias) == "https://204.168.203.27/gdps");
+    assert(requestBase(alias, alias, false) == "https://204.168.203.27/gdps");
+    assert(!same(requestBase(alias, alias, false), "https://another.example/gdps"));
+}
+assert(requestBase("https://another.example/gdps", "https://another.example/gdps", false) == "https://another.example/gdps");
 }

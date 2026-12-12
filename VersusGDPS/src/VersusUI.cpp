@@ -4,6 +4,7 @@
 // 뒤쪽에서 이를 조합해 화면을 만든다. 서버 통신은 VersusService, 전투 진행은
 // BattleSession/MatchLaunch 쪽에 맡기고 여기서는 표시와 입력 처리만 한다.
 #include "VersusUI.hpp"
+#include <Geode/ui/TextArea.hpp>
 #include "DebugMode.hpp"
 #include "KeyDefer.hpp"
 #include "DeferredPopup.hpp"

@@ -1238,6 +1238,7 @@ class VersusEntry final : public SceneLayer {
     // 빌드 버전이 서버와 다르면(디버그 모드가 아닌 경우) 업데이트 안내를 띄우고 플레이를 막는다.
     // 접속에 성공하면 멤버십, 프로필, 밴, 관리자 상태, 알림을 한꺼번에 불러온다.
     void checkRelease(int attempt) {
+        if (auto* error = getChildByID("versus-connection-error"_spr)) error->removeFromParent();
         Service::get().fetchRelease([self = Weak<VersusEntry>(this), attempt](std::string version, std::string detail) {
             auto owner = self.lock();
             if (!owner) return;
@@ -1260,6 +1261,17 @@ class VersusEntry final : public SceneLayer {
                 owner->m_releaseCurrent = false;
                 owner->m_update->setVisible(false);
                 owner->m_status->setString("CONNECTION CHECK FAILED - REOPEN TO RETRY");
+                auto* panel = CCLayerColor::create({0, 0, 0, 230}, owner->m_window.width - 40.f, 90.f);
+                panel->setID("versus-connection-error"_spr);
+                panel->setPosition({20.f, 25.f});
+                owner->addChild(panel, 100);
+                auto message = std::string("Connection check failed\n") +
+                    (detail.empty() ? "Check the GDPS Server address in the mod settings." : detail);
+                auto* text = SimpleTextArea::create(message, "chatFont.fnt", .65f, owner->m_window.width - 65.f);
+                text->setMaxLines(6);
+                text->setAlignment(kCCTextAlignmentCenter);
+                text->setPosition({(owner->m_window.width - 40.f) / 2.f, 45.f});
+                panel->addChild(text);
                 owner->present([detail = std::move(detail)] {
                     FLAlertLayer::create("Versus Connection",
                         detail.empty() ? "The server version could not be read. Check the GDPS Server URL in the mod settings." : detail,
