@@ -13,4 +13,13 @@ inline std::string canonical(std::string value) {
 inline bool same(std::string expected,std::string actual) {
     auto a=canonical(std::move(expected));return !a.empty()&&a==canonical(std::move(actual));
 }
+inline std::string requestBase(std::string configured, std::string selected) {
+    // Aliases identify the same server, but requests must use the address
+    // currently selected in Switcher, not a previous machine's LAN address.
+    if (!same(configured, selected)) return configured;
+    while (!selected.empty() && selected.back() == '/') selected.pop_back();
+    if (selected == "http://gdps.local" || selected == "http://localhost/gdps")
+        return "http://127.0.0.1/gdps";
+    return selected;
+}
 }

@@ -320,7 +320,7 @@ std::string configuredApiKey() { return "gdps"; }
 std::string gdpsBase() {
     auto base=Mod::get()->getSettingValue<std::string>("gdps-server");
     while (!base.empty() && base.back()=='/') base.pop_back();
-    return base;
+    return boundary::requestBase(base, ServerAPIEvents::getCurrentServer().url);
 }
 bool gdpsSelected() {
     return boundary::same(gdpsBase(),ServerAPIEvents::getCurrentServer().url);
